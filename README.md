@@ -22,6 +22,10 @@ Node.js 22.23.4 or newer.
 - [Architecture and decisions](docs/ARCHITECTURE.md)
 - [Adding lessons](docs/ADDING-LESSONS.md)
 
+## Publishing
+
+Every push to `main` runs the tests and deploys to GitHub Pages.
+
 ## License
 
 All rights reserved. See [LICENSE](LICENSE). Suggestions through issues only.
