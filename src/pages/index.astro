@@ -1,0 +1,116 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import AreaIcon from '../components/AreaIcon.astro';
+import HeroArt from '../components/HeroArt.astro';
+import Layout from '../layouts/Layout.astro';
+import { areas, grammarPath } from '../lib/areas';
+import { getPublishedLessons } from '../lib/lessons';
+import { url } from '../lib/url';
+
+const lessons = await getPublishedLessons();
+const featured = lessons.find((lesson) => lesson.data.featured) ?? lessons[0];
+const published = new Set(lessons.map((lesson) => lesson.id));
+const upcomingGrammar = grammarPath.filter((topic) => !published.has(topic.id));
+// Optional: saving a file as src/assets/teacher.(jpg|jpeg|png|webp) replaces the signature.
+const photos = import.meta.glob<{ default: ImageMetadata }>('/src/assets/teacher.{jpg,jpeg,png,webp}', { eager: true });
+const photo = Object.values(photos)[0]?.default;
+const count = (area: string) => lessons.filter((lesson) => lesson.data.area === area).length;
+---
+
+<Layout section="inicio" title="Aulas de inglês em português" description="Aulas de inglês explicadas em português, com exemplos traduzidos e exercícios corrigidos na hora.">
+  <section class="hero paper">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow">Aulas para estudantes brasileiros</p>
+        <h1>Entenda o inglês. Depois, <span class="marker">pratique</span>.</h1>
+        <p class="lead">Aulas diretas, exemplos traduzidos e exercícios corrigidos na hora. No seu ritmo e sem cadastro.</p>
+        <p class="variant-note">Base no inglês britânico, mostrando as diferenças para o americano.</p>
+        <div class="actions">
+          {featured && (
+            <a class="button" href={url(`aulas/${featured.id}/`)}>
+              Começar pelo <span lang="en">{featured.data.title}</span>
+            </a>
+          )}
+          <a class="button secondary" href={url('gramatica/')}>Ver a gramática</a>
+        </div>
+      </div>
+      <HeroArt />
+    </div>
+  </section>
+
+  {featured && (
+    <section class="container featured" aria-labelledby="destaque">
+      <div class="featured-body">
+        <p class="eyebrow">Comece por aqui</p>
+        <h2 id="destaque" lang="en">{featured.data.title}</h2>
+        <p>{featured.data.description}</p>
+        <ul class="chips">
+          <li>Nível {featured.data.level}</li>
+          <li>Cerca de {featured.data.minutes} minutos</li>
+          <li>{featured.data.exercises.length} exercícios</li>
+        </ul>
+        <a class="button light" href={url(`aulas/${featured.id}/`)}>
+          Abrir a aula <span aria-hidden="true">→</span>
+        </a>
+      </div>
+      {featured.id === 'verb-to-be' && (
+        <ul class="flashcards" lang="en" aria-hidden="true">
+          <li><span>I</span><strong>am</strong></li>
+          <li><span>she</span><strong>is</strong></li>
+          <li><span>they</span><strong>are</strong></li>
+        </ul>
+      )}
+    </section>
+  )}
+
+  <section class="container block" aria-labelledby="areas">
+    <h2 id="areas">Explore por área</h2>
+    <p class="section-lead">Cada área reúne um tipo de prática. Novas aulas entram aos poucos.</p>
+    <ul class="cards">
+      {areas.map((area) => (
+        <li class:list={['card', `card-${area.id}`, { 'card-active': count(area.id) > 0 }]}>
+          <AreaIcon area={area.id} />
+          <h3 lang={area.lang}>{area.title}</h3>
+          <p>{area.summary}</p>
+          {area.id === 'gramatica' && upcomingGrammar.length > 0 && (
+            <p class="card-note">
+              A caminho: <span lang="en">{upcomingGrammar.map((topic) => topic.title).join(', ')}</span>.
+            </p>
+          )}
+          {count(area.id) > 0 ? (
+            <a class="card-link" href={url(`${area.id}/`)}>
+              Ver {area.title.toLowerCase()} <span aria-hidden="true">→</span>
+            </a>
+          ) : (
+            <span class="badge">Em breve</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="band paper" aria-labelledby="como">
+    <div class="container">
+      <h2 id="como">Como estudar aqui</h2>
+      <ol class="steps">
+        <li><h3>Leia</h3><p>A explicação vem em português, com cada exemplo em inglês traduzido.</p></li>
+        <li><h3>Pratique</h3><p>Responda aos exercícios no fim da aula e receba a correção na hora.</p></li>
+        <li><h3>Revise</h3><p>Volte aos erros comuns e ao resumo, depois refaça os exercícios.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="container block teacher" aria-labelledby="fessor">
+    {photo ? (
+      <Image class="teacher-photo" src={photo} alt="Fabrício Figueiredo" width={448} height={448} fit="cover" />
+    ) : (
+      <p class="teacher-signature" aria-hidden="true" lang="en">Teacher<br />Fabri</p>
+    )}
+    <div>
+      <h2 id="fessor">Quem ensina</h2>
+      <p>Fabrício Figueiredo é professor de inglês. Este portal é o espaço dele para explicar a língua em português claro, para estudantes brasileiros.</p>
+      <p><a href={url('sobre/')}>Sobre o portal</a></p>
+    </div>
+  </section>
+</Layout>

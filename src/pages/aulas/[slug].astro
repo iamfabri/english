@@ -1,0 +1,114 @@
+---
+import { render } from 'astro:content';
+import Quiz from '../../components/Quiz.astro';
+import Layout from '../../layouts/Layout.astro';
+import { areas } from '../../lib/areas';
+import { getPublishedLessons } from '../../lib/lessons';
+import { url } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const lessons = await getPublishedLessons();
+  return lessons.map((lesson, index) => ({
+    params: { slug: lesson.id },
+    props: {
+      lesson,
+      next: lessons.slice(index + 1).find((other) => other.data.area === lesson.data.area),
+    },
+  }));
+}
+
+const { lesson, next } = Astro.props;
+const { title, description, level, minutes, exercises } = lesson.data;
+const area = areas.find((item) => item.id === lesson.data.area)!;
+const { Content, headings } = await render(lesson);
+const sections = [
+  ...headings.filter((heading) => heading.depth === 2),
+  ...(exercises.length > 0 ? [{ slug: 'exercicios', text: 'Exercícios' }] : []),
+];
+---
+
+<Layout section={area.id === 'gramatica' ? 'gramatica' : undefined} title={title} description={description}>
+  <header class="page-header paper">
+    <div class="container">
+      <nav aria-label="Você está em">
+        <ol class="breadcrumb">
+          <li><a href={url()}>Início</a></li>
+          <li><a href={url(`${area.id}/`)} lang={area.lang}>{area.title}</a></li>
+          <li aria-current="page" lang="en">{title}</li>
+        </ol>
+      </nav>
+      <h1 lang="en">{title}</h1>
+      <p class="lead">{description}</p>
+      <ul class="chips">
+        <li>Nível {level}</li>
+        <li>Cerca de {minutes} minutos</li>
+        {exercises.length > 0 && <li>{exercises.length} exercícios</li>}
+      </ul>
+    </div>
+  </header>
+
+  <div class="container lesson-layout">
+    <aside>
+      <details class="toc" open data-toc>
+        <summary>Nesta aula</summary>
+        <nav aria-label="Nesta aula">
+          <ol>
+            {sections.map((section) => <li><a href={`#${section.slug}`}>{section.text}</a></li>)}
+          </ol>
+        </nav>
+      </details>
+    </aside>
+
+    <article class="lesson">
+      <Content />
+      {exercises.length > 0 && <Quiz exercises={exercises} />}
+      <p class="next-step">
+        {next ? (
+          <a class="button" href={url(`aulas/${next.id}/`)}>Próxima aula: <span lang="en">{next.data.title}</span></a>
+        ) : (
+          <a class="button secondary" href={url(`${area.id}/`)}>Voltar para {area.title}</a>
+        )}
+      </p>
+    </article>
+  </div>
+</Layout>
+
+<script>
+  const toc = document.querySelector<HTMLDetailsElement>('[data-toc]');
+
+  if (toc) {
+    const wide = window.matchMedia('(min-width: 60rem)');
+    // Sidebar on wide screens (open), collapsible block on small ones (closed).
+    const fit = () => (toc.open = wide.matches);
+    wide.addEventListener('change', fit);
+    fit();
+
+    const links = [...toc.querySelectorAll('a')];
+    const targets = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+
+    for (const link of links) {
+      link.addEventListener('click', () => {
+        if (!wide.matches) toc.open = false;
+      });
+    }
+
+    let queued = false;
+    const highlight = () => {
+      queued = false;
+      let active = -1;
+      targets.forEach((target, index) => {
+        if (target && target.getBoundingClientRect().top <= 140) active = index;
+      });
+      links.forEach((link, index) => {
+        if (index === active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    };
+
+    addEventListener('scroll', () => {
+      if (!queued) requestAnimationFrame(highlight);
+      queued = true;
+    }, { passive: true });
+    highlight();
+  }
+</script>

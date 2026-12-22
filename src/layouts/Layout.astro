@@ -1,0 +1,95 @@
+---
+import '@fontsource-variable/fraunces/wght.css';
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import { brand } from '../lib/site';
+import { copyrightYears } from '../lib/years';
+import { url } from '../lib/url';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Main navigation entry to highlight. */
+  section?: 'inicio' | 'gramatica' | 'sobre' | 'contato' | 'privacidade';
+}
+
+const { title, description, section } = Astro.props;
+
+const links = [
+  { id: 'inicio', href: url(), label: 'Início' },
+  { id: 'gramatica', href: url('gramatica/'), label: 'Gramática' },
+  { id: 'sobre', href: url('sobre/'), label: 'Sobre' },
+  { id: 'contato', href: url('contato/'), label: 'Contato' },
+];
+
+// "page" when the link points here, "true" when the current page is inside that section.
+const current = (id: string, href: string) =>
+  id !== section ? undefined : Astro.url.pathname === href ? 'page' : 'true';
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2f6449" />
+    <!-- Applies the saved choice before the first paint, to avoid a flash of the wrong theme. -->
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem('theme');
+        if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+      } catch {}
+    </script>
+    <title>{title} | {brand.name}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+  </head>
+  <body>
+    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+    <header class="site-header">
+      <div class="container header-row">
+        <a class="logo" href={url()}><Logo /></a>
+        <div class="header-end">
+        <nav aria-label="Principal">
+          <ul class="nav-list">
+            {links.map((link) => (
+              <li><a href={link.href} aria-current={current(link.id, link.href)}>{link.label}</a></li>
+            ))}
+          </ul>
+        </nav>
+          <ThemeToggle />
+        </div>
+      </div>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-row">
+        <div>
+          <a class="logo" href={url()}><Logo /></a>
+          <p>© <span data-years>{copyrightYears(2026, new Date().getFullYear())}</span> Fabrício Figueiredo · Parte de <a href="https://iamfabri.com/">iamfabri.com</a></p>
+        </div>
+        <nav aria-label="Rodapé">
+          <ul class="nav-list">
+            {links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+            <li>
+              <a href={url('privacidade/')} aria-current={current('privacidade', url('privacidade/'))}>Privacidade</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      // The page is static, so the year written at build time is refreshed on each visit.
+      import { copyrightYears } from '../lib/years';
+      const years = document.querySelector('[data-years]');
+      if (years) years.textContent = copyrightYears(2026, new Date().getFullYear());
+    </script>
+  </body>
+</html>

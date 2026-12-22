@@ -1,0 +1,18 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { brand } from '../lib/site';
+---
+
+<Layout section="sobre" title="Sobre" description={`O que é o ${brand.name}.`}>
+  <div class="container narrow block prose">
+  <h1>Sobre</h1>
+  <p>{brand.name} é um portal de aulas de inglês para estudantes brasileiros, criado pelo <span lang="en">Teacher</span> Fabri, professor de inglês.</p>
+  <p>As explicações são em português, os exemplos vêm traduzidos e os exercícios são corrigidos no próprio navegador, sem cadastro.</p>
+  <p>A base das aulas é o inglês britânico, e mostramos as diferenças em relação ao americano.</p>
+  <p>O portal está no começo: os temas marcados como “Em breve” ainda não têm aula publicada.</p>
+
+  <h2>Como usar o material</h2>
+  <p>Se você é professor(a), pode usar as aulas e os exercícios com os seus alunos, copiando e imprimindo o quanto quiser para isso ou para uso próprio.</p>
+  <p>Não é permitido vender o material nem republicá-lo em outro site, apostila ou curso. Todos os direitos são reservados.</p>
+  </div>
+</Layout>

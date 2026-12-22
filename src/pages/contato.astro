@@ -1,0 +1,21 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { brand, contactFormUrl } from '../lib/site';
+---
+
+<Layout section="contato" title="Contato" description={`Contato do ${brand.name}.`}>
+  <div class="container narrow block prose">
+  <h1>Contato</h1>
+  {contactFormUrl ? (
+    <>
+      <p>Dúvidas, sugestões ou um erro em alguma aula? Escreva pelo formulário.</p>
+      <p><a class="button" href={contactFormUrl}>Abrir o formulário (Google Forms)</a></p>
+    </>
+  ) : (
+    <>
+      <p><span class="badge">Em breve</span></p>
+      <p>O {brand.name} ainda não tem um canal de contato. Quando houver, ele aparecerá nesta página.</p>
+    </>
+  )}
+  </div>
+</Layout>

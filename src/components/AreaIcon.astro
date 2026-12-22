@@ -1,0 +1,18 @@
+---
+import type { AreaId } from '../lib/areas';
+
+interface Props {
+  area: AreaId;
+}
+
+const paths: Record<AreaId, string> = {
+  gramatica: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Zm0 13a3 3 0 0 1 3-3h11M9 8h6',
+  vocabulario: 'M4 5h16v11H11l-5 4v-4H4ZM8 9h8M8 12h5',
+  'classroom-games': 'M5 5h14v14H5ZM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01',
+  reading: 'M12 6c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1Zm0 0v13',
+};
+---
+
+<svg class="area-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path d={paths[Astro.props.area]} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

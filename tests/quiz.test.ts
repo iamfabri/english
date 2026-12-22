@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { grade, normalizeAnswer } from '../src/lib/quiz.ts';
+
+test('normalizes case, spaces, punctuation and apostrophes', () => {
+  assert.equal(normalizeAnswer('  Aren\u2019t  '), "aren't");
+  assert.equal(normalizeAnswer('She   is tired .'), 'she is tired');
+});
+
+test('accepts any of the listed answers', () => {
+  assert.equal(grade('ARE NOT', ['are not', "aren't"]), 'correct');
+  assert.equal(grade('aren´t', ['are not', "aren't"]), 'correct');
+});
+
+test('separates wrong answers from empty ones', () => {
+  assert.equal(grade('is', ['are']), 'incorrect');
+  assert.equal(grade('   ', ['are']), 'empty');
+  assert.equal(grade('.', ['are']), 'empty');
+});
+
+test('does not accept partial matches', () => {
+  assert.equal(grade('a', ['am']), 'incorrect');
+  assert.equal(grade('arent', ["aren't"]), 'incorrect');
+});

@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { lessonSchema } from '../src/lib/lesson-schema.ts';
+
+const valid = { title: 'T', description: 'D', level: 'A1', order: 1, minutes: 10 };
+const choice = { type: 'choice', question: 'Q', options: ['am', 'is'], answer: 'am', explanation: 'E' };
+const accepts = (data: unknown) => lessonSchema.safeParse(data).success;
+
+test('accepts a minimal lesson and fills the defaults', () => {
+  const lesson = lessonSchema.parse(valid);
+  assert.deepEqual([lesson.draft, lesson.featured, lesson.exercises], [false, false, []]);
+});
+
+test('rejects missing or invalid metadata', () => {
+  assert.equal(accepts({ ...valid, title: '  ' }), false);
+  assert.equal(accepts({ ...valid, level: 'Z9' }), false);
+  assert.equal(accepts({ ...valid, area: 'music' }), false);
+  assert.equal(accepts({ ...valid, order: 0 }), false);
+  assert.equal(accepts({ ...valid, description: 'x'.repeat(161) }), false);
+});
+
+test('rejects misspelled fields instead of ignoring them', () => {
+  assert.equal(accepts({ ...valid, exercices: [choice] }), false);
+});
+
+test('rejects broken exercises', () => {
+  assert.equal(accepts({ ...valid, exercises: [choice] }), true);
+  assert.equal(accepts({ ...valid, exercises: [{ ...choice, answer: 'are' }] }), false);
+  assert.equal(accepts({ ...valid, exercises: [{ ...choice, options: ['am', 'am'] }] }), false);
+  assert.equal(accepts({ ...valid, exercises: [{ type: 'gap', question: 'Q', answers: [], explanation: 'E' }] }), false);
+});

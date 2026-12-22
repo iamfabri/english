@@ -1,0 +1,11 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { url } from '../lib/url';
+---
+
+<Layout title="Página não encontrada" description="Página não encontrada.">
+  <div class="container narrow block prose">
+  <h1>Página não encontrada</h1>
+  <p><a href={url()}>Voltar para o início</a></p>
+  </div>
+</Layout>

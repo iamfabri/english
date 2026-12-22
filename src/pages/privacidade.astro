@@ -1,0 +1,34 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { brand, contactFormUrl } from '../lib/site';
+---
+
+<Layout section="privacidade" title="Privacidade" description={`Como o ${brand.name} trata seus dados.`}>
+  <div class="container narrow block prose">
+  <h1>Privacidade</h1>
+  <p>Última atualização: <time datetime="2026-12-21">21/12/2026</time>.</p>
+
+  <h2>O que este portal faz</h2>
+  <ul>
+    <li>Não pede cadastro, login nem dados pessoais.</li>
+    <li>Não usa cookies, ferramentas de análise de audiência ou anúncios.</li>
+    <li>Corrige os exercícios no seu navegador. As respostas não são enviadas nem salvas.</li>
+    <li>Se você usar o botão de tema claro ou escuro, a escolha fica salva só no seu navegador (armazenamento local). Ela não é enviada a ninguém.</li>
+  </ul>
+
+  {contactFormUrl && (
+    <>
+      <h2>Contato</h2>
+      <p>O formulário de contato é do Google Forms e abre no site do Google. O que você escrever nele é processado pelo Google e lido pelo autor do portal.</p>
+      <p><a href="https://policies.google.com/privacy?hl=pt-BR">Política de Privacidade do Google</a></p>
+    </>
+  )}
+
+  <h2>Hospedagem</h2>
+  <p>O portal foi preparado para ser hospedado no GitHub Pages. Quando estiver publicado lá, o GitHub registra o endereço IP de quem visita, por motivos de segurança.</p>
+  <p><a href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement">Declaração de privacidade do GitHub</a></p>
+
+  <h2>Mudanças</h2>
+  <p>Se o portal passar a coletar algum dado, esta página será atualizada antes.</p>
+  </div>
+</Layout>
