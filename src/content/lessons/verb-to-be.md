@@ -5,6 +5,7 @@ description: Aprenda a usar am, is e are para dizer quem você é, como está e 
 level: A1
 order: 1
 minutes: 25
+related: [cumprimentos-e-apresentacoes]
 featured: true
 exercises:
   - type: choice

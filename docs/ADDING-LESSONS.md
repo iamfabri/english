@@ -72,3 +72,42 @@ primeira aula publicada de uma área cria a página dela e ativa o card na home.
 - `seoTitle` (opcional, até 50 caracteres): título específico da aba e do Google; o h1 continua
   `title`.
 - Arquivos começados por `_` são ignorados.
+
+## Aulas de vocabulário: A1 introdutórias e A2 temáticas
+
+- **A1 introdutória** (modelo: `cumprimentos-e-apresentacoes.md`): para quem começa do zero. Poucas
+  expressões (cerca de 20), organizadas por situação, com formal x informal, ligação explícita
+  com a gramática (ex.: am, is e are) e exercícios de reconhecimento e preenchimento.
+- **A2 aprofundamento temático** (modelo: `ingles-para-gamers.md`): vocabulário de um interesse
+  específico, com palavras de vários sentidos e mais termos. Indique na abertura que pede a
+  base A1 e aponte a aula A1 em `related`.
+- **Trilha:** `vocabularyPath` em `src/lib/areas.ts` lista as aulas planejadas, na ordem. Uma
+  entrada aparece como "Em breve" até existir o arquivo com o mesmo id; ao criar a aula, use
+  exatamente esse id. Cada aula resolve uma necessidade própria; evite aulas quase iguais.
+- **Próxima aula:** por padrão é a seguinte da mesma área (por `order`). Use `next: id` no
+  frontmatter para indicar outra (ex.: cumprimentos A1 → `verb-to-be`, em vez do A2 de gamers)
+  ou `next: null` para nenhuma (aparece "Voltar para a área"). O build falha se o id não existir.
+  Aulas A2 de aprofundamento ficam em `related`, que mostra o nível de cada aula.
+- **Pronúncia:** use IPA de dicionário, rotule "britânico padrão" e "americano geral" e lembre
+  que o "r" final varia por sotaque. Dê dicas em português só como apoio. Ainda não há áudio:
+  mande o aluno ouvir a palavra em um dicionário online.
+- **Respostas abertas:** se o enunciado não define a pessoa ou a forma, aceite as variantes
+  válidas ou especifique a tradução pedida (ex.: "Meu nome é Leo" para esperar My).
+- **Ligações:** gramática aponta para vocabulário e vice-versa por `related` (ex.: Verb to be →
+  cumprimentos; Simple Present → rotina diária quando existir).
+
+- **Estrutura (vale para A1 e A2):** Objetivo da aula (nível CEFR e o que a pessoa vai conseguir fazer) → Pronúncia
+  (tabela com britânico e americano) → uma seção "Situação N" por contexto de uso, cada uma com
+  tabela palavra, tradução e exemplo com tradução → palavras com mais de um sentido → diálogo
+  original com tradução por fala → erros comuns → britânico e americano (só diferenças reais) →
+  desafio de aplicação (resposta modelo em `<details>`) → resumo.
+- **Título em português:** use `titleLang: pt-BR` (o padrão é `en`) e um `seoTitle` de até 50
+  caracteres. O idioma vale para h1, breadcrumb, listas e botão "Próxima aula".
+- **Aulas relacionadas:** campo `related: [id, id]` no frontmatter. O bloco aparece no fim da
+  aula, com a base certa. O build falha se o id não existir ou for rascunho. Não ponha link
+  dentro do texto (a regra da base continua valendo).
+- **Menu:** uma área entra no menu e na home quando tem a primeira aula publicada; não há
+  configuração extra.
+- **Conteúdo:** exemplos e personagens originais, sem trechos, falas, nomes ou mapas de jogos.
+  Citar um jogo só como exemplo de gênero e só com fato verificado (data, plataforma).
+  Nada do Farol VII em outro conteúdo, exceto uma recomendação verificada e discreta.

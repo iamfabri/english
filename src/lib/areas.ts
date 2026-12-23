@@ -15,3 +15,19 @@ export const grammarPath = [
   { id: 'present-continuous', title: 'Present Continuous', summary: 'O que está acontecendo agora.' },
   { id: 'simple-past', title: 'Simple Past', summary: 'Ações terminadas no passado.' },
 ];
+
+/**
+ * Vocabulary path: A1 introductory lessons first, then A2 thematic deep dives. A topic is
+ * "Em breve" until a lesson file with the same id exists.
+ */
+export const vocabularyPath = [
+  { id: 'cumprimentos-e-apresentacoes', title: 'Cumprimentos e apresentações em inglês', summary: 'Dizer olá, o nome, de onde você é e se despedir.' },
+  { id: 'numeros-e-idade', title: 'Números, idade e informações pessoais', summary: 'Contar, dizer a idade e dar dados pessoais.' },
+  { id: 'familia', title: 'Família e descrição de pessoas', summary: 'Falar de parentes e descrever pessoas.' },
+  { id: 'rotina-diaria', title: 'Rotina diária e horários', summary: 'Falar do dia a dia e dizer as horas.' },
+  { id: 'casa-e-objetos', title: 'Casa, objetos e localização', summary: 'Cômodos, objetos e onde as coisas estão.' },
+  { id: 'comida-e-bebidas', title: 'Comida e bebidas', summary: 'Pedir e falar do que você come e bebe.' },
+  { id: 'cores-e-roupas', title: 'Cores, roupas e aparência', summary: 'Cores, roupas e como as pessoas se parecem.' },
+  { id: 'ingles-para-gamers', title: 'Inglês para gamers: vocabulário de jogos de mundo aberto', summary: 'Mapa, missões, progresso e personagens em jogos de mundo aberto.' },
+].map((topic) => ({ ...topic, lang: 'pt-BR' as const }));
+

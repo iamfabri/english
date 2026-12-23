@@ -32,11 +32,17 @@ export const lessonSchema = z.strictObject({
   title: text,
   // Optional, more specific text for the browser tab and search results; the h1 keeps `title`.
   seoTitle: text.max(50).optional(),
+  // Language of the title: lessons are named in English unless this says otherwise.
+  titleLang: z.enum(['en', 'pt-BR']).default('en'),
   description: text.max(160),
   area: z.enum(areaIds).default('gramatica'),
   level: z.enum(['A1', 'A2', 'B1', 'B2']),
   order: z.number().int().positive(),
   minutes: z.number().int().positive(),
+  // Ids of related lessons, shown at the end of the lesson. The build fails if one is missing.
+  related: z.array(text).default([]),
+  // Recommended next lesson. Omit for the next one in the same area (by `order`); null for none.
+  next: text.nullable().optional(),
   featured: z.boolean().default(false),
   draft: z.boolean().default(false),
   exercises: z.array(z.discriminatedUnion('type', [choiceExercise, gapExercise])).default([]),

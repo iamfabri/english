@@ -34,3 +34,15 @@ test('accepts an optional seoTitle up to 50 characters', () => {
   assert.equal(accepts({ ...valid, seoTitle: 'Verb to be: am, is e are (aula A1)' }), true);
   assert.equal(accepts({ ...valid, seoTitle: 'x'.repeat(51) }), false);
 });
+
+test('accepts related lessons and a Portuguese title language, and rejects other languages', () => {
+  assert.equal(accepts({ ...valid, related: ['verb-to-be'], titleLang: 'pt-BR' }), true);
+  assert.equal(accepts({ ...valid, titleLang: 'fr' }), false);
+  assert.equal(lessonSchema.parse(valid).titleLang, 'en');
+});
+
+test('accepts an explicit next lesson, null for none, and rejects other types', () => {
+  assert.equal(accepts({ ...valid, next: 'verb-to-be' }), true);
+  assert.equal(accepts({ ...valid, next: null }), true);
+  assert.equal(accepts({ ...valid, next: 3 }), false);
+});

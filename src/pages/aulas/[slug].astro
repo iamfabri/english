@@ -12,13 +12,27 @@ export async function getStaticPaths() {
     params: { slug: lesson.id },
     props: {
       lesson,
-      next: lessons.slice(index + 1).find((other) => other.data.area === lesson.data.area),
+      nextInArea: lessons.slice(index + 1).find((other) => other.data.area === lesson.data.area),
     },
   }));
 }
 
-const { lesson, next } = Astro.props;
-const { title, seoTitle, description, level, minutes, exercises } = lesson.data;
+const { lesson, nextInArea } = Astro.props;
+const { title, titleLang, seoTitle, description, level, minutes, exercises, related } = lesson.data;
+const published = await getPublishedLessons();
+const relatedLessons = related.map((id) => {
+  const found = published.find((other) => other.id === id);
+  if (!found) throw new Error(`${lesson.id}: related lesson "${id}" does not exist or is a draft`);
+  return found;
+});
+const explicitNext = lesson.data.next;
+const next =
+  explicitNext === undefined
+    ? nextInArea
+    : explicitNext === null
+      ? undefined
+      : published.find((other) => other.id === explicitNext);
+if (explicitNext && !next) throw new Error(`${lesson.id}: next lesson "${explicitNext}" does not exist or is a draft`);
 const area = areas.find((item) => item.id === lesson.data.area)!;
 const { Content, headings } = await render(lesson);
 const sections = [
@@ -28,7 +42,7 @@ const sections = [
 ---
 
 <Layout
-  section={area.id === 'gramatica' ? 'gramatica' : undefined}
+  section={area.id}
   title={seoTitle ?? title}
   description={description}
   breadcrumbs={[
@@ -43,10 +57,10 @@ const sections = [
         <ol class="breadcrumb">
           <li><a href={url()}>Início</a></li>
           <li><a href={url(`${area.id}/`)} lang={area.lang}>{area.title}</a></li>
-          <li aria-current="page" lang="en">{title}</li>
+          <li aria-current="page" lang={titleLang}>{title}</li>
         </ol>
       </nav>
-      <h1 lang="en">{title}</h1>
+      <h1 lang={titleLang}>{title}</h1>
       <p class="lead">{description}</p>
       <ul class="chips">
         <li>Nível {level}</li>
@@ -71,9 +85,22 @@ const sections = [
     <article class="lesson">
       <Content />
       {exercises.length > 0 && <Quiz exercises={exercises} />}
+      {relatedLessons.length > 0 && (
+        <aside class="related" aria-labelledby="relacionadas">
+          <h2 id="relacionadas">Aulas relacionadas</h2>
+          <ul>
+            {relatedLessons.map((other) => (
+              <li>
+                <a href={url(`aulas/${other.id}/`)} lang={other.data.titleLang}>{other.data.title}</a>
+                <span>Nível {other.data.level}. {other.data.description}</span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
       <p class="next-step">
         {next ? (
-          <a class="button" href={url(`aulas/${next.id}/`)}>Próxima aula: <span lang="en">{next.data.title}</span></a>
+          <a class="button" href={url(`aulas/${next.id}/`)}>Próxima aula: <span lang={next.data.titleLang}>{next.data.title}</span></a>
         ) : (
           <a class="button secondary" href={url(`${area.id}/`)}>Voltar para {area.title}</a>
         )}

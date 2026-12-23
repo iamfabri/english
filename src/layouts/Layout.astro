@@ -3,6 +3,8 @@ import '@fontsource-variable/fraunces/wght.css';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import { areas, type AreaId } from '../lib/areas';
+import { getPublishedLessons } from '../lib/lessons';
 import { brand } from '../lib/site';
 import { copyrightYears } from '../lib/years';
 import { url } from '../lib/url';
@@ -11,7 +13,7 @@ interface Props {
   title: string;
   description: string;
   /** Main navigation entry to highlight. */
-  section?: 'inicio' | 'gramatica' | 'sobre' | 'contato' | 'privacidade';
+  section?: 'inicio' | AreaId | 'sobre' | 'contato' | 'privacidade';
   /** Trail for BreadcrumbList structured data: path (relative to the site) and name. The last item is this page. */
   breadcrumbs?: { name: string; path: string }[];
 }
@@ -36,9 +38,15 @@ const breadcrumbData = breadcrumbs && {
   })),
 };
 
+// An area appears in the menu only once it has a published lesson (grammar always does).
+const published = await getPublishedLessons();
+const areaLinks = areas
+  .filter((area) => area.id === 'gramatica' || published.some((lesson) => lesson.data.area === area.id))
+  .map((area) => ({ id: area.id, href: url(`${area.id}/`), label: area.title }));
+
 const links = [
   { id: 'inicio', href: url(), label: 'Início' },
-  { id: 'gramatica', href: url('gramatica/'), label: 'Gramática' },
+  ...areaLinks,
   { id: 'sobre', href: url('sobre/'), label: 'Sobre' },
   { id: 'contato', href: url('contato/'), label: 'Contato' },
 ];

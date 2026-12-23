@@ -1,7 +1,7 @@
 ---
 import AreaIcon from '../../components/AreaIcon.astro';
 import Layout from '../../layouts/Layout.astro';
-import { areas, grammarPath } from '../../lib/areas';
+import { areas, grammarPath, vocabularyPath } from '../../lib/areas';
 import { getPublishedLessons } from '../../lib/lessons';
 import { url } from '../../lib/url';
 
@@ -18,16 +18,17 @@ const lessons = await getPublishedLessons(area.id);
 const byId = new Map(lessons.map((lesson) => [lesson.id, lesson]));
 
 // Grammar follows the planned path; lessons outside the path come after it.
-const path = area.id === 'gramatica' ? grammarPath : [];
+const path: { id: string; title: string; summary: string; lang?: 'pt-BR' | 'en' }[] =
+  area.id === 'gramatica' ? grammarPath : area.id === 'vocabulario' ? vocabularyPath : [];
 const items = [
   ...path.map((topic) => ({ ...topic, lesson: byId.get(topic.id) })),
   ...lessons
     .filter((lesson) => !path.some((topic) => topic.id === lesson.id))
-    .map((lesson) => ({ id: lesson.id, title: lesson.data.title, summary: lesson.data.description, lesson })),
+    .map((lesson) => ({ id: lesson.id, title: lesson.data.title, summary: lesson.data.description, lang: lesson.data.titleLang, lesson })),
 ];
 ---
 
-<Layout section={area.id === 'gramatica' ? 'gramatica' : undefined} title={area.title} description={area.summary}>
+<Layout section={area.id} title={area.title} description={area.summary}>
   <header class="page-header paper">
     <div class="container narrow">
       <AreaIcon area={area.id} />
@@ -40,7 +41,7 @@ const items = [
     <ol class="path">
       {items.map((item) => (
         <li class:list={{ available: item.lesson }}>
-          <h2 lang="en">
+          <h2 lang={item.lesson?.data.titleLang ?? item.lang ?? 'en'}>
             {item.lesson ? <a href={url(`aulas/${item.id}/`)}>{item.title}</a> : item.title}
           </h2>
           <p>{item.summary}</p>

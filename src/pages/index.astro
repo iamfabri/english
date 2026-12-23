@@ -29,7 +29,7 @@ const count = (area: string) => lessons.filter((lesson) => lesson.data.area === 
         <div class="actions">
           {featured && (
             <a class="button" href={url(`aulas/${featured.id}/`)}>
-              Começar pelo <span lang="en">{featured.data.title}</span>
+              Começar pelo <span lang={featured.data.titleLang}>{featured.data.title}</span>
             </a>
           )}
           <a class="button secondary" href={url('gramatica/')}>Ver a gramática</a>
@@ -43,7 +43,7 @@ const count = (area: string) => lessons.filter((lesson) => lesson.data.area === 
     <section class="container featured" aria-labelledby="destaque">
       <div class="featured-body">
         <p class="eyebrow">Comece por aqui</p>
-        <h2 id="destaque" lang="en">{featured.data.title}</h2>
+        <h2 id="destaque" lang={featured.data.titleLang}>{featured.data.title}</h2>
         <p>{featured.data.description}</p>
         <ul class="chips">
           <li>Nível {featured.data.level}</li>
