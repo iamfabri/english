@@ -30,6 +30,8 @@ const gapExercise = z.strictObject({
 // Strict on purpose: a typo such as "exercices" must fail the build, not be ignored.
 export const lessonSchema = z.strictObject({
   title: text,
+  // Optional, more specific text for the browser tab and search results; the h1 keeps `title`.
+  seoTitle: text.max(50).optional(),
   description: text.max(160),
   area: z.enum(areaIds).default('gramatica'),
   level: z.enum(['A1', 'A2', 'B1', 'B2']),

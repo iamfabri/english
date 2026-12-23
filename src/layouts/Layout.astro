@@ -12,15 +12,29 @@ interface Props {
   description: string;
   /** Main navigation entry to highlight. */
   section?: 'inicio' | 'gramatica' | 'sobre' | 'contato' | 'privacidade';
+  /** Trail for BreadcrumbList structured data: path (relative to the site) and name. The last item is this page. */
+  breadcrumbs?: { name: string; path: string }[];
 }
 
-const { title, description, section } = Astro.props;
+const { title, description, section, breadcrumbs } = Astro.props;
 
 // Absolute addresses for search engines and link previews. Astro.site is empty in local builds.
 const site = Astro.site ?? new URL('https://iamfabri.com/');
 const pageTitle = `${title} | ${brand.name}`;
 const canonical = new URL(Astro.url.pathname, site).href;
 const shareImage = new URL(url('share.png'), site).href;
+
+// https://developers.google.com/search/docs/appearance/structured-data/breadcrumb
+const breadcrumbData = breadcrumbs && {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: breadcrumbs.map((crumb, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: crumb.name,
+    item: new URL(crumb.path, site).href,
+  })),
+};
 
 const links = [
   { id: 'inicio', href: url(), label: 'Início' },
@@ -62,6 +76,7 @@ const current = (id: string, href: string) =>
     <meta property="og:image:alt" content={`${brand.name}: ${brand.tagline}`} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+    {breadcrumbData && <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />}
   </head>
   <body>
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>

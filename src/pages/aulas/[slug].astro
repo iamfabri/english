@@ -18,7 +18,7 @@ export async function getStaticPaths() {
 }
 
 const { lesson, next } = Astro.props;
-const { title, description, level, minutes, exercises } = lesson.data;
+const { title, seoTitle, description, level, minutes, exercises } = lesson.data;
 const area = areas.find((item) => item.id === lesson.data.area)!;
 const { Content, headings } = await render(lesson);
 const sections = [
@@ -27,7 +27,16 @@ const sections = [
 ];
 ---
 
-<Layout section={area.id === 'gramatica' ? 'gramatica' : undefined} title={title} description={description}>
+<Layout
+  section={area.id === 'gramatica' ? 'gramatica' : undefined}
+  title={seoTitle ?? title}
+  description={description}
+  breadcrumbs={[
+    { name: 'Início', path: url() },
+    { name: area.title, path: url(`${area.id}/`) },
+    { name: title, path: url(`aulas/${lesson.id}/`) },
+  ]}
+>
   <header class="page-header paper">
     <div class="container">
       <nav aria-label="Você está em">

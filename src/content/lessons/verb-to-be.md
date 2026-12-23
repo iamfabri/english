@@ -1,5 +1,6 @@
 ---
 title: Verb to be
+seoTitle: "Verb to be: am, is e are (aula A1)"
 description: Aprenda a usar am, is e are para dizer quem você é, como está e onde está.
 level: A1
 order: 1
@@ -43,7 +44,33 @@ exercises:
     question: "Complete a frase em inglês: “Está frio hoje.” = ___ is cold today."
     answers: [It]
     explanation: Em inglês a frase precisa de sujeito. Para clima, usamos it.
+  - type: gap
+    question: "Corrija e escreva a frase completa: “She very smart.”"
+    answers: ["She is very smart", "She's very smart"]
+    explanation: Faltou o verbo. Com she, usamos is, ou a contração she's.
+  - type: gap
+    question: "Complete a resposta curta: Are you ready? Yes, I ___."
+    answers: [am]
+    explanation: Na resposta curta afirmativa não há contração. Por isso, Yes, I am, e não Yes, I'm.
+  - type: choice
+    question: Você olha pela janela e quer dizer “Está nublado”. Qual frase usar?
+    options: ["Is cloudy.", "It is cloudy.", "He is cloudy."]
+    answer: "It is cloudy."
+    explanation: Para falar do tempo, o sujeito é it. Em inglês a frase nunca fica sem sujeito.
+  - type: gap
+    question: "Corrija e escreva a pergunta completa: “Do you are tired?”"
+    answers: ["Are you tired"]
+    explanation: Com o verb to be não usamos do. O verbo vem antes do sujeito, como em Are you tired?
 ---
+
+## Objetivo da aula
+
+Nível A1 (CEFR). Ao final, você vai conseguir:
+
+- dizer quem você é, como está e onde está, com <i lang="en">am</i>, <i lang="en">is</i> e <i lang="en">are</i>;
+- fazer frases negativas e perguntas com o verb to be;
+- dar respostas curtas, como <i lang="en">Yes, I am.</i> e <i lang="en">No, I'm not.</i>;
+- usar <i lang="en">it</i> para falar de tempo, hora e situações.
 
 ## O que é o verb to be
 
@@ -69,6 +96,19 @@ A forma depende do sujeito, ou seja, de quem a frase fala.
 | <i lang="en">they</i> (eles, elas) | <i lang="en">are</i> | <i lang="en">They are busy.</i> | Eles estão ocupados. |
 
 Nomes e substantivos seguem o pronome que os substitui: <i lang="en">Ana is here</i> (<i lang="en">she</i>); <i lang="en">the boys are here</i> (<i lang="en">they</i>).
+
+### O it impessoal
+
+Em português, muitas frases não têm sujeito: “Está frio”, “É tarde”, “É fácil”. Em inglês, o sujeito é obrigatório. Nesses casos, usamos <i lang="en">it</i>, que não se traduz.
+
+| Para falar de | Exemplo | Tradução |
+| --- | --- | --- |
+| Tempo (clima) | <i lang="en">It is sunny today.</i> | Está ensolarado hoje. |
+| Hora e dia | <i lang="en">It is half past six.</i> | São seis e meia. |
+| Distância | <i lang="en">It is far from here.</i> | É longe daqui. |
+| Opinião sobre uma situação | <i lang="en">It is easy to learn English.</i> | É fácil aprender inglês. |
+
+Para a hora, <i lang="en">It is</i> vale para qualquer horário: <i lang="en">It is one o'clock.</i> (É uma hora.) e <i lang="en">It is three o'clock.</i> (São três horas.)
 
 ## Afirmativa
 
@@ -113,11 +153,26 @@ Para perguntar, o verbo passa para **antes** do sujeito: **verbo to be + sujeito
 | <i lang="en">Is he your brother?</i> | Ele é seu irmão? | <i lang="en">Yes, he is. / No, he isn't.</i> |
 | <i lang="en">Are they at school?</i> | Eles estão na escola? | <i lang="en">Yes, they are. / No, they aren't.</i> |
 
+Na resposta curta, repetimos o verbo e **não** contraímos quando a resposta é “sim”:
+
+- <i lang="en">Yes, I am.</i> (certo) / <i lang="en">Yes, I'm.</i> (errado)
+- Na resposta “não”, as contrações são normais: <i lang="en">No, I'm not.</i> e <i lang="en">No, he isn't.</i> (ou <i lang="en">No, he's not.</i>)
+
 Com palavras interrogativas, elas vêm primeiro:
 
 - <i lang="en">What is your name?</i> (Qual é o seu nome?)
 - <i lang="en">Where are you from?</i> (De onde você é?)
 - <i lang="en">How old are you?</i> (Quantos anos você tem?)
+
+### Diálogo
+
+Duas pessoas se conhecem no primeiro dia de aula:
+
+- <i lang="en">**Ana:** Hi! I'm Ana. Are you new here?</i><br>Oi! Eu sou a Ana. Você é novo aqui?
+- <i lang="en">**Leo:** Yes, I am. My name is Leo.</i><br>Sim. Meu nome é Leo.
+- <i lang="en">**Ana:** Nice to meet you, Leo. Where are you from?</i><br>Prazer, Leo. De onde você é?
+- <i lang="en">**Leo:** I'm from Brazil. And you?</i><br>Sou do Brasil. E você?
+- <i lang="en">**Ana:** I'm from Brazil too. It's a great class!</i><br>Também sou do Brasil. É uma ótima turma!
 
 ## Erros comuns
 

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const astro = join(root, 'node_modules', 'astro', 'bin', 'astro.mjs');
 const outRoot = join(root, '.astro', 'test-dist');
-const upcoming = ['Simple Present', 'Present Continuous', 'Simple Past', 'Vocabulário', 'Classroom Games', 'Reading'];
+const upcoming = ['Present Continuous', 'Simple Past', 'Vocabulário', 'Classroom Games', 'Reading'];
 
 after(() => rmSync(outRoot, { recursive: true, force: true }));
 
@@ -76,6 +76,18 @@ for (const base of ['/', '/fabri-english/']) {
       }
     });
 
+    test('publishes a sitemap with every public lesson and nothing else', () => {
+      const xml = read('sitemap.xml');
+      const origin = base === '/' ? 'https://example.com/' : 'https://example.com/fabri-english/';
+      const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+      for (const path of ['', 'gramatica/', 'aulas/verb-to-be/', 'aulas/simple-present/', 'sobre/', 'privacidade/']) {
+        assert.ok(locs.includes(origin + path), `sitemap: missing ${origin + path}`);
+      }
+      assert.ok(locs.every((loc) => loc.startsWith(origin) && existsSync(join(outDir, loc.slice(origin.length), 'index.html'))), 'sitemap: every address is a built page');
+      assert.ok(!locs.some((loc) => loc.includes('404') || loc.includes('contato')));
+      assert.equal(new Set(locs).size, locs.length);
+    });
+
     test('has no empty area pages', () => {
       for (const area of ['vocabulario', 'classroom-games', 'reading']) {
         assert.ok(!existsSync(join(outDir, area, 'index.html')), `${area} should not exist yet`);
@@ -85,7 +97,20 @@ for (const base of ['/', '/fabri-english/']) {
     test('renders the lesson tables and all exercises', () => {
       const lesson = read('aulas/verb-to-be/index.html');
       assert.ok(lesson.includes('<table>'));
-      assert.equal(lesson.match(/<fieldset/g)?.length, 8);
+      assert.equal(lesson.match(/<fieldset/g)?.length, 12);
+    });
+
+    test('lessons have a specific title, one breadcrumb trail and a CEFR objective', () => {
+      for (const slug of ['verb-to-be', 'simple-present']) {
+        const html = read(`aulas/${slug}/index.html`);
+        assert.match(html, /<title>[^<]*\(aula A1\) \| Teacher Fabri<\/title>/);
+        assert.match(html, /Nível A1 \(CEFR\)/);
+        const data = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) => JSON.parse(match[1]));
+        assert.equal(data.length, 1, `${slug}: structured data blocks`);
+        assert.equal(data[0]['@type'], 'BreadcrumbList');
+        assert.equal(data[0].itemListElement.length, 3);
+        assert.ok(data[0].itemListElement.every((item: { item: string }) => item.item.startsWith('https://')), `${slug}: breadcrumb urls`);
+      }
     });
   });
 }

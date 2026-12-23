@@ -22,3 +22,15 @@ test('does not accept partial matches', () => {
   assert.equal(grade('a', ['am']), 'incorrect');
   assert.equal(grade('arent', ["aren't"]), 'incorrect');
 });
+
+test('accepts typographic apostrophes, capitals, extra spaces and final punctuation', () => {
+  const accepted = ["She isn't tired", 'She is not tired'];
+  assert.equal(grade('  she   ISN\u2019T tired. ', accepted), 'correct');
+  assert.equal(grade('She is not tired!', accepted), 'correct');
+});
+
+test('rejects incomplete and wrong sentences', () => {
+  assert.equal(grade('She is', ['She is very smart']), 'incorrect');
+  assert.equal(grade('She is very smarts', ['She is very smart']), 'incorrect');
+  assert.equal(grade("Yes, I'm", ['am']), 'incorrect');
+});

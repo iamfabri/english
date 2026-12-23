@@ -64,6 +64,11 @@ primeira aula publicada de uma área cria a página dela e ativa o card na home.
   ignorados.
 - Coloque frases em inglês em `<i lang="en">...</i>`, para o leitor de tela pronunciar certo.
 - Use `##` para seções (entram no índice "Nesta aula").
-- Link para outra aula: relativo, `../verb-to-be/`. Um link começando com `/` quebra no
-  subdiretório.
+- Link para outra aula dentro do texto: evite. O teste de build exige que todo link comece
+  com a pasta do site (`/english/...`), e o Markdown não conhece essa pasta. Cite o nome da
+  aula; "Próxima aula" é gerada sozinha.
+- Correção de erro: use `gap`, com a frase inteira em `answers`
+  (ex.: `answers: ["She is very smart", "She's very smart"]`).
+- `seoTitle` (opcional, até 50 caracteres): título específico da aba e do Google; o h1 continua
+  `title`.
 - Arquivos começados por `_` são ignorados.

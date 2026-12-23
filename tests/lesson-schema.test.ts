@@ -29,3 +29,8 @@ test('rejects broken exercises', () => {
   assert.equal(accepts({ ...valid, exercises: [{ ...choice, options: ['am', 'am'] }] }), false);
   assert.equal(accepts({ ...valid, exercises: [{ type: 'gap', question: 'Q', answers: [], explanation: 'E' }] }), false);
 });
+
+test('accepts an optional seoTitle up to 50 characters', () => {
+  assert.equal(accepts({ ...valid, seoTitle: 'Verb to be: am, is e are (aula A1)' }), true);
+  assert.equal(accepts({ ...valid, seoTitle: 'x'.repeat(51) }), false);
+});

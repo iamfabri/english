@@ -63,7 +63,9 @@ const accepted = (exercise: Exercise) =>
         )}
         <div class="feedback" id={`f${index}`} data-feedback hidden>
           <p><strong data-verdict></strong></p>
-          <p>Resposta: <span lang="en">{accepted(exercise)[0]}</span>. {exercise.explanation}</p>
+          <p data-reveal>Resposta: <span lang="en">{accepted(exercise)[0]}</span></p>
+          <p data-reveal>{exercise.explanation}</p>
+          <p data-retry hidden>Releia a explicação, corrija a resposta e selecione “Corrigir” de novo.</p>
         </div>
       </fieldset>
     ))}
@@ -115,7 +117,8 @@ const accepted = (exercise: Exercise) =>
         question.dataset.result = result;
         feedback.querySelector('[data-verdict]')!.textContent = verdicts[result];
         // The answer is only revealed for questions the student actually tried.
-        feedback.querySelector<HTMLElement>('p + p')!.hidden = result === 'empty';
+        for (const part of feedback.querySelectorAll<HTMLElement>('[data-reveal]')) part.hidden = result === 'empty';
+        feedback.querySelector<HTMLElement>('[data-retry]')!.hidden = result !== 'incorrect';
         feedback.hidden = false;
       }
 
