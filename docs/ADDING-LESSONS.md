@@ -71,6 +71,7 @@ primeira aula publicada de uma área cria a página dela e ativa o card na home.
   (ex.: `answers: ["She is very smart", "She's very smart"]`).
 - `seoTitle` (opcional, até 50 caracteres): título específico da aba e do Google; o h1 continua
   `title`.
+- Toda aula tem objetivo, diálogo, erros comuns e resumo.
 - Arquivos começados por `_` são ignorados.
 
 ## Aulas de vocabulário: A1 introdutórias e A2 temáticas
