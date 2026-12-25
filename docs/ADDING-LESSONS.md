@@ -10,7 +10,7 @@ Para substituir um tema "Em breve" da gramática, use exatamente um destes nomes
 
 ```markdown
 ---
-title: Simple Present
+title: Present Simple
 description: Rotinas e hábitos no presente.
 level: A1
 order: 2
@@ -95,7 +95,7 @@ primeira aula publicada de uma área cria a página dela e ativa o card na home.
 - **Respostas abertas:** se o enunciado não define a pessoa ou a forma, aceite as variantes
   válidas ou especifique a tradução pedida (ex.: "Meu nome é Leo" para esperar My).
 - **Ligações:** gramática aponta para vocabulário e vice-versa por `related` (ex.: Verb to be →
-  cumprimentos; Simple Present → rotina diária quando existir).
+  cumprimentos; Present Simple → rotina diária quando existir).
 
 - **Estrutura (vale para A1 e A2):** Objetivo da aula (nível CEFR e o que a pessoa vai conseguir fazer) → Pronúncia
   (tabela com britânico e americano) → uma seção "Situação N" por contexto de uso, cada uma com
@@ -112,3 +112,11 @@ primeira aula publicada de uma área cria a página dela e ativa o card na home.
 - **Conteúdo:** exemplos e personagens originais, sem trechos, falas, nomes ou mapas de jogos.
   Citar um jogo só como exemplo de gênero e só com fato verificado (data, plataforma).
   Nada do Farol VII em outro conteúdo, exceto uma recomendação verificada e discreta.
+
+## Palavras dos jogos
+
+Os jogos de Classroom Games não têm lista própria: cada aula de vocabulário publicada vira um tema.
+Entram as linhas de tabelas com as colunas `Inglês` (ou `Palavra`) e `Tradução`, nessa ordem, ou
+`Número` e `Inglês`, com a célula em inglês escrita só como `<i lang="en">word</i>`. Frases com
+reticências, com mais de quatro palavras ou com tradução longa ficam de fora. O teste
+`tests/games.test.ts` falha se uma aula de vocabulário não render palavras suficientes.

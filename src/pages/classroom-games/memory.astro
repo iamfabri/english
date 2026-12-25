@@ -1,0 +1,215 @@
+---
+import GameSetup from '../../components/GameSetup.astro';
+import GameRules from '../../components/GameRules.astro';
+import Layout from '../../layouts/Layout.astro';
+import { getVocabularyThemes } from '../../lib/games/themes';
+import { url } from '../../lib/url';
+import '../../styles/games.css';
+
+const themes = await getVocabularyThemes();
+const description = 'Jogo da memória em inglês, sozinho ou em equipes: junte a palavra à tradução ou à figura, com temas das aulas de vocabulário.';
+---
+
+<Layout section="classroom-games" title="Memória em inglês" description={description}>
+  <div class="container block game" data-game data-skin="memory">
+    <p class="game-back"><a href={url('classroom-games/')}>← Classroom Games</a></p>
+    <h1>Memória em inglês</h1>
+    <GameRules
+      intro="É o jogo da memória de sempre, só que o par é uma palavra em inglês e o que ela quer dizer."
+      goal="achar mais pares que os outros. Sozinho, achar todos com poucas jogadas."
+      steps={[
+        "Escolha o tema, quem joga (sozinho ou equipes) e o tipo de carta: com tradução ou com figura.",
+        "Na sua vez, vire duas cartas.",
+        "Combinou? É ponto, e você joga de novo.",
+        "Não combinou? Olhe bem: as cartas desviram sozinhas e a vez passa.",
+      ]}
+    />
+
+    <GameSetup themes={themes} solo>
+      <label>
+        Cartas
+        <select name="mode">
+          <option value="translation">Inglês e português</option>
+          <option value="pictures">Figura e inglês (infantil)</option>
+        </select>
+      </label>
+      <label>
+        Pares
+        <select name="pairs">
+          <option value="6">6 pares</option>
+          <option value="8" selected>8 pares</option>
+          <option value="10">10 pares</option>
+        </select>
+      </label>
+    </GameSetup>
+
+    <section data-board hidden aria-label="Partida">
+      <ol class="scores" data-scores aria-label="Placar"></ol>
+      <p class="game-status" role="status" data-status></p>
+      <div class="actions game-tools">
+        <a class="button secondary" href={url('classroom-games/')}>← Voltar aos jogos</a>
+        <button type="button" class="secondary" data-help>Como jogar</button>
+        <button type="button" class="secondary" data-restart>Nova partida</button>
+        <button type="button" class="secondary" data-sound>Som: ligado</button>
+        <button type="button" class="secondary" data-fullscreen hidden>Tela cheia</button>
+      </div>
+      <ul class="memory-cards" data-cards></ul>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { createDeck, flip, isMatch, isOver, newGame, settle, type MemoryState } from '../../lib/games/memory';
+  import { createSoundtrack } from '../../lib/games/music';
+  import { MIN_PICTURES, picturePairs } from '../../lib/games/pictures';
+  import { winners } from '../../lib/games/shared';
+  import { enableFullscreen, enableMusic, finalResult, pairsFor, playerName, renderScores } from '../../lib/games/ui';
+
+  /** How long two different cards stay up before they turn back. */
+  const LOOK_TIME = 2500;
+
+  const game = document.querySelector<HTMLElement>('[data-game]')!;
+  const form = game.querySelector<HTMLFormElement>('[data-setup]')!;
+  const board = game.querySelector<HTMLElement>('[data-board]')!;
+  const list = game.querySelector<HTMLElement>('[data-cards]')!;
+  const scores = game.querySelector<HTMLElement>('[data-scores]')!;
+  const status = game.querySelector<HTMLElement>('[data-status]')!;
+  const mode = form.querySelector<HTMLSelectElement>('[name="mode"]')!;
+  const theme = form.querySelector<HTMLSelectElement>('[name="theme"]')!;
+  const sounds = createSoundtrack();
+
+  let state: MemoryState;
+  let pictures = false;
+  let moves = 0;
+  let lastPicked = 0;
+  let turningBack: number | undefined;
+
+  const buttons = () => [...list.querySelectorAll<HTMLButtonElement>('button')];
+  const who = () => playerName(state.team, state.scores.length);
+
+  function render() {
+    const missed = state.open.length === 2;
+    buttons().forEach((button, index) => {
+      const card = state.cards[index];
+      const matched = state.matched.includes(index);
+      const faceUp = matched || state.open.includes(index);
+      button.dataset.face = matched ? 'matched' : faceUp ? 'up' : 'down';
+      button.textContent = faceUp ? card.text : String(index + 1);
+      button.lang = faceUp ? card.lang : 'pt-BR';
+      button.classList.toggle('picture', pictures && faceUp && card.lang === 'pt-BR');
+      button.classList.toggle('miss', missed && state.open.includes(index));
+      button.setAttribute('aria-label', faceUp ? `Carta ${index + 1}: ${card.text}` : `Carta ${index + 1}, virada para baixo`);
+      button.setAttribute('aria-disabled', String(faceUp));
+    });
+    renderScores(scores, state.scores, isOver(state) ? null : state.team);
+  }
+
+  function finishText() {
+    if (state.scores.length > 1) return `Fim de jogo! ${finalResult(state.scores, winners(state.scores))}`;
+    return `Muito bem! Você achou os ${state.scores[0]} pares em ${moves} jogadas.`;
+  }
+
+  function turnBack() {
+    if (turningBack === undefined) return;
+    clearTimeout(turningBack);
+    turningBack = undefined;
+    state = settle(state);
+    status.textContent = state.scores.length === 1 ? 'Tente outra vez.' : `Vez da ${who()}.`;
+    render();
+  }
+
+  function pick(index: number) {
+    // A click while two wrong cards are up turns them back at once and counts as the next choice.
+    turnBack();
+    const turned = flip(state, index);
+    if (turned === state) return;
+    state = turned;
+    lastPicked = index;
+
+    if (state.open.length < 2) {
+      status.textContent = state.scores.length === 1 ? 'Escolha a segunda carta.' : `Vez da ${who()}: escolha a segunda carta.`;
+      render();
+      return;
+    }
+
+    moves += 1;
+    if (isMatch(state)) {
+      state = settle(state);
+      if (isOver(state)) {
+        status.textContent = finishText();
+        sounds.win();
+      } else {
+        status.textContent = state.scores.length === 1 ? 'Isso! Par certo.' : `Isso! Ponto para a ${who()}, que joga de novo.`;
+        sounds.point();
+      }
+      render();
+    } else {
+      status.textContent = 'Não formou par. Olhem bem onde elas estão!';
+      sounds.miss();
+      render();
+      turningBack = window.setTimeout(() => {
+        turnBack();
+        buttons()[lastPicked].focus({ preventScroll: true });
+      }, LOOK_TIME);
+    }
+  }
+
+  /** In picture mode only the themes with enough pictures can be chosen. */
+  function offerThemes() {
+    for (const option of theme.options) {
+      option.disabled = mode.value === 'pictures' && picturePairs(pairsFor(option.value)).length < MIN_PICTURES;
+    }
+    if (theme.selectedOptions[0]?.disabled) theme.value = [...theme.options].find((option) => !option.disabled)!.value;
+  }
+
+  mode.addEventListener('change', offerThemes);
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const choice = new FormData(form);
+    pictures = mode.value === 'pictures';
+    const words = pairsFor(String(choice.get('theme')));
+    const deck = createDeck(pictures ? picturePairs(words) : words, Number(choice.get('pairs')));
+    clearTimeout(turningBack);
+    turningBack = undefined;
+    moves = 0;
+    state = newGame(deck, Number(choice.get('teams')));
+    scores.replaceChildren();
+    list.replaceChildren(
+      ...deck.map((_, index) => {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'memory-card';
+        button.addEventListener('click', () => pick(index));
+        item.append(button);
+        return item;
+      }),
+    );
+    // Ten pairs sit better in five columns; six and eight in four. A short theme may give fewer cards.
+    const columns = deck.length === 20 ? 5 : 4;
+    list.style.setProperty('--columns', String(columns));
+    list.style.setProperty('--rows', String(Math.ceil(deck.length / columns)));
+    form.hidden = true;
+    board.hidden = false;
+    game.classList.add('playing');
+    game.scrollIntoView();
+    status.textContent = state.scores.length === 1 ? 'Escolha uma carta.' : `Vez da ${who()}.`;
+    render();
+    buttons()[0].focus({ preventScroll: true });
+  });
+
+  game.querySelector('[data-restart]')!.addEventListener('click', () => {
+    clearTimeout(turningBack);
+    turningBack = undefined;
+    board.hidden = true;
+    form.hidden = false;
+    game.classList.remove('playing');
+    form.querySelector('select')!.focus();
+  });
+
+  enableMusic(game.querySelector<HTMLButtonElement>('[data-sound]')!, sounds, () => false, ['Som: ligado', 'Som: desligado']);
+  enableFullscreen(game.querySelector<HTMLButtonElement>('[data-fullscreen]')!, game);
+  offerThemes();
+  form.querySelector('button')!.disabled = false;
+</script>

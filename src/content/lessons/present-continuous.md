@@ -50,12 +50,12 @@ exercises:
   - type: gap
     question: "Corrija e escreva a frase completa: “I am knowing the answer.”"
     answers: ["I know the answer"]
-    explanation: Know é um verbo de estado e normalmente fica no Simple Present.
+    explanation: Know é um verbo de estado e normalmente fica no Present Simple.
   - type: choice
     question: "Complete: My father ___ to work by car every day."
     options: [is going, goes, going]
     answer: goes
-    explanation: Every day indica rotina, então usamos o Simple Present.
+    explanation: Every day indica rotina, então usamos o Present Simple.
   - type: choice
     question: "Complete: Today he ___ the bus, because the car is broken."
     options: [takes, take, is taking]
@@ -78,7 +78,7 @@ Nível A1 (CEFR). Ao final, você vai conseguir:
 - dizer o que está acontecendo agora com <i lang="en">am</i>, <i lang="en">is</i> ou <i lang="en">are</i> e o verbo em **-ing**;
 - escrever corretamente a forma com -ing;
 - fazer frases negativas, perguntas e respostas curtas;
-- escolher entre o Simple Present e o Present Continuous.
+- escolher entre o Present Simple e o Present Continuous.
 
 ## Quando usar o Present Continuous
 
@@ -153,9 +153,9 @@ Com palavras interrogativas, elas vêm no começo:
 
 Quando a pergunta é sobre **quem** faz a ação, a ordem não muda: <i lang="en">Who is cooking?</i> (Quem está cozinhando?) <i lang="en">Ana is.</i> (A Ana.)
 
-## Simple Present ou Present Continuous?
+## Present Simple ou Present Continuous?
 
-| Simple Present: rotina e fato | Present Continuous: agora ou temporário |
+| Present Simple: rotina e fato | Present Continuous: agora ou temporário |
 | --- | --- |
 | <i lang="en">She works in a bank.</i> (Ela trabalha em um banco.) | <i lang="en">She is working.</i> (Ela está trabalhando agora.) |
 | <i lang="en">I usually walk to school.</i> (Geralmente vou a pé.) | <i lang="en">Today I'm taking the bus.</i> (Hoje vou de ônibus.) |
@@ -163,7 +163,7 @@ Quando a pergunta é sobre **quem** faz a ação, a ordem não muda: <i lang="en
 
 Alguns verbos de **estado** normalmente não usam -ing: <i lang="en">know</i> (saber), <i lang="en">like</i> (gostar), <i lang="en">love</i> (amar), <i lang="en">want</i> (querer), <i lang="en">need</i> (precisar), <i lang="en">understand</i> (entender). Diga <i lang="en">I understand</i>, e não <i lang="en">I am understanding</i>.
 
-<i lang="en">Have</i> no sentido de possuir também fica no Simple Present: <i lang="en">I have a dog.</i> Em expressões de ação, pode usar -ing: <i lang="en">We're having lunch.</i> (Estamos almoçando.)
+<i lang="en">Have</i> no sentido de possuir também fica no Present Simple: <i lang="en">I have a dog.</i> Em expressões de ação, pode usar -ing: <i lang="en">We're having lunch.</i> (Estamos almoçando.)
 
 ## Diálogo
 
@@ -225,4 +225,4 @@ No britânico, palavras como <i lang="en">team</i> e <i lang="en">family</i> ace
 - Uso: o que acontece **agora** ou em um período atual.
 - Negativa: <i lang="en">She isn't working.</i> (Ela não está trabalhando.)
 - Pergunta: <i lang="en">Is she working?</i> (Ela está trabalhando?)
-- Rotina pede Simple Present; verbos de estado normalmente também.
+- Rotina pede Present Simple; verbos de estado normalmente também.

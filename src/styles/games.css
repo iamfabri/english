@@ -1,0 +1,158 @@
+/* Classroom games: sized to be read from the back of the room and used on a phone. */
+.game { max-width: 68rem; }
+.game [hidden] { display: none !important; }
+.game h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); }
+.game-back { margin: 0 0 0.5rem; }
+
+.game-setup { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; }
+.game-setup label { display: grid; gap: 0.25rem; font-weight: 600; max-width: 100%; }
+.game-setup select { min-height: 3rem; max-width: 100%; padding: 0.4rem 0.9rem; border: 1px solid var(--control-border); border-radius: 0.75rem; background: var(--surface); color: var(--text); font: inherit; }
+.game-setup .game-check { display: flex; align-items: center; gap: 0.5rem; min-height: 3rem; }
+.game-check input { width: 1.25rem; height: 1.25rem; accent-color: var(--green); }
+
+.scores { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 0.6rem; padding: 0; list-style: none; }
+.scores li { display: grid; justify-items: center; min-width: 7.5rem; padding: 0.5rem 1rem; border: 3px solid var(--border); border-radius: var(--radius); background: var(--surface); font-weight: 600; }
+.scores li[aria-current] { border-color: var(--green); background: var(--tint); }
+.scores li[aria-current] span::before { content: "▶ " / ""; }
+.scores strong { font-family: var(--display); font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.1; color: var(--green-dark); }
+.game-status { min-height: 1.7em; margin-block: 0 0.6rem; font-size: clamp(1.15rem, 2.4vw, 1.6rem); font-weight: 600; }
+
+.memory-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.memory-card { width: 100%; height: 100%; min-height: 6.5rem; padding: 0.4rem; border-radius: var(--radius); font-size: clamp(1.05rem, 2.6vw, 1.75rem); overflow-wrap: anywhere; }
+.memory-card[data-face="down"] { font-family: var(--display); font-size: clamp(1.8rem, 4vw, 2.8rem); }
+.memory-card[data-face="up"], .memory-card[data-face="up"]:hover { background: var(--surface); color: var(--text); }
+.memory-card[data-face="matched"], .memory-card[data-face="matched"]:hover { background: var(--tint); border-style: dashed; color: var(--green-dark); cursor: default; }
+.memory-card.picture { font-size: clamp(2.4rem, 7vw, 4.5rem); line-height: 1.1; }
+.memory-card[data-face="up"] { animation: card-turn 0.22s ease-out; }
+.memory-card[data-face="matched"] { animation: card-pop 0.45s ease-out; }
+.memory-card.miss, .memory-card.miss:hover { border: 3px solid var(--error, #b3261e); animation: card-turn 0.22s ease-out, card-shake 0.35s 0.22s; }
+.scores strong.scored { animation: card-pop 0.6s ease-out; }
+@keyframes card-turn { from { transform: rotateY(90deg); } }
+@keyframes card-pop { 40% { transform: scale(1.12); } }
+@keyframes card-shake { 25% { transform: translateX(-0.35rem); } 75% { transform: translateX(0.35rem); } }
+@media (prefers-reduced-motion: reduce) { .memory-card, .scores strong { animation: none !important; } }
+
+.stage { display: grid; place-items: center; gap: 0.5rem; min-height: 16rem; margin-bottom: 1rem; padding: 1.5rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); text-align: center; }
+.stage p { margin: 0; }
+.timer { font-family: var(--display); font-size: clamp(2rem, 6vw, 3.5rem); color: var(--muted); font-variant-numeric: tabular-nums; }
+.hot-word { font-family: var(--display); font-size: clamp(2.8rem, 12vw, 8rem); font-weight: 700; line-height: 1.1; color: var(--green-dark); overflow-wrap: anywhere; }
+.hot-meaning { font-size: clamp(1.2rem, 3vw, 2rem); color: var(--muted); }
+
+/* Unscramble: letter boxes above, letter tiles below. */
+.slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.75rem; font-family: var(--display); font-size: clamp(1.6rem, 6vw, 3.5rem); font-weight: 700; text-transform: uppercase; color: var(--green-dark); }
+.slot-word { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 0.2rem; }
+.slot { display: inline-grid; place-items: center; width: 1.1em; height: 1.35em; border-bottom: 0.12em solid var(--control-border); line-height: 1; }
+.slots.solved .slot { border-color: var(--green); }
+.slots.wrong .slot { border-bottom-style: dotted; color: var(--muted); }
+.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.tile { width: clamp(3rem, 8vw, 5rem); height: clamp(3rem, 8vw, 5rem); padding: 0; font-family: var(--display); font-size: clamp(1.5rem, 4vw, 2.6rem); text-transform: uppercase; }
+.tile[aria-disabled="true"], .tile[aria-disabled="true"]:hover { background: var(--tint); color: transparent; border: 2px dashed var(--border); cursor: default; }
+
+/* Solo practice: one question at a time, in a narrow column that works on a phone. */
+.practice { max-width: 34rem; margin-inline: auto; }
+.practice-top { display: flex; align-items: center; gap: 0.75rem; min-height: 1.7em; font-weight: 600; }
+.practice-top progress { flex: 1; height: 0.9rem; accent-color: var(--green); }
+.practice h2 { margin-top: 1rem; font-size: 1.2rem; }
+.practice-word { min-height: 1.2em; margin-block: 0.25rem 0.75rem; font-family: var(--display); font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 700; color: var(--green-dark); overflow-wrap: anywhere; }
+.practice-options { display: grid; gap: 0.6rem; margin-block: 0.75rem; }
+.practice-option { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.5rem 1rem; border: 2px solid var(--control-border); border-radius: var(--radius); background: var(--surface); font-size: 1.15rem; cursor: pointer; }
+.practice-option:has(input:checked) { border-color: var(--green); background: var(--tint); }
+.practice-option:focus-within { outline: 3px solid var(--green-dark); outline-offset: 2px; }
+.practice-option input { accent-color: var(--green); }
+.practice-type { display: grid; gap: 0.25rem; margin-block: 0.75rem; font-weight: 600; }
+.practice-type input { min-height: 3.25rem; padding: 0.5rem 1rem; border: 2px solid var(--control-border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: 1.25rem; }
+.practice-feedback:not(:empty) { margin-block: 0.75rem; padding: 0.75rem 1rem; border: 3px solid var(--green); border-radius: var(--radius); background: var(--tint); font-weight: 600; font-size: 1.15rem; }
+.practice-feedback[data-result="wrong"] { border-color: var(--error, #b3261e); }
+
+/* While playing, the introduction leaves the screen so the whole board fits on a projector. */
+.game.playing { padding-block: 1rem; }
+.game.playing .lead, .game.playing .game-back { display: none; }
+.game.playing h1 { font-size: 1.3rem; margin-bottom: 0.6rem; }
+.game.playing .scores li { display: flex; align-items: center; justify-content: center; gap: 0.75rem; padding-block: 0.15rem; }
+.game.playing .scores strong { font-size: 2rem; }
+
+@media (min-width: 48rem) {
+  /* Cards keep a card-like shape on wide monitors instead of stretching into strips. */
+  .memory-cards { --card-height: clamp(4rem, calc((100dvh - 19rem) / var(--rows, 4)), 14rem); grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr)); max-width: calc(var(--columns, 4) * var(--card-height) * 1.6); margin-inline: auto; }
+  .memory-card { min-height: var(--card-height); }
+}
+
+/* On a phone the button follows the player instead of sitting above the cards. */
+@media (max-width: 47.99rem) {
+  .game [data-next]:not([hidden]) { position: fixed; inset: auto 1rem 1rem; z-index: 5; box-shadow: var(--shadow); }
+}
+
+.game:fullscreen { max-width: none; width: 100%; padding: 2rem; overflow: auto; background: var(--bg); }
+.game:fullscreen > * { max-width: 72rem; margin-inline: auto; }
+.game:fullscreen .lead { display: none; }
+
+/*
+ * Game boards are a chalkboard: the same deep green as the site in both themes, chalk yellow for what
+ * the player presses and paper cream for cards. Each game only changes the soft accent of its words.
+ */
+.game[data-skin] { --accent: #f9dc8c; }
+.game[data-skin="hot-seat"] { --accent: #ffd2a6; }
+.game[data-skin="unscramble"] { --accent: #bdebd2; }
+.game[data-skin="practice"] { --accent: #cfe6f5; }
+
+.game[data-skin] :is([data-intro], [data-setup], [data-board]) {
+  color-scheme: dark;
+  --ink: #10281c; --paper: #fbf8ee; --chalk-yellow: #f9dc8c;
+  --text: #f4f7f2; --muted: #c5d8cb; --surface: rgb(0 0 0 / 0.18); --tint: rgb(255 255 255 / 0.09);
+  --green: var(--chalk-yellow); --green-dark: var(--accent); --on-green: var(--ink);
+  --border: rgb(255 255 255 / 0.16); --control-border: rgb(255 255 255 / 0.42); --error: #ffb4a8; --focus: #ffffff;
+  padding: clamp(0.75rem, 2.5vw, 1.5rem); border: 1px solid rgb(255 255 255 / 0.12); border-radius: 1.25rem;
+  background: linear-gradient(165deg, #25533d, #17382a); color: var(--text); box-shadow: 0 12px 32px rgb(9 30 20 / 0.28);
+}
+.game[data-skin] :is([data-setup], [data-board]) button.secondary { color: var(--text); }
+.game[data-skin] :is([data-intro], [data-setup], [data-board]) button:not(.secondary, .memory-card) { box-shadow: 0 3px 0 rgb(0 0 0 / 0.28); }
+.game[data-skin] :is([data-setup], [data-board]) button:active:not([aria-disabled="true"]) { translate: 0 2px; }
+.game[data-skin] select option { background: var(--ink); color: #fff; }
+.timer.urgent { color: var(--error); }
+
+/* Memory: mint backs, paper faces, chalk yellow for a pair. */
+.game[data-skin="memory"] .memory-card { box-shadow: 0 4px 0 rgb(0 0 0 / 0.28); }
+.game[data-skin="memory"] .memory-card[data-face="down"] { background: #a8d5ba; border-color: #cfeadb; color: var(--ink); }
+.game[data-skin="memory"] .memory-card[data-face="down"]:hover { background: #c3e4d0; }
+.game[data-skin="memory"] .memory-card[data-face="up"], .game[data-skin="memory"] .memory-card[data-face="up"]:hover { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.game[data-skin="memory"] .memory-card[data-face="up"].miss { border-color: #d9664f; }
+.game[data-skin="memory"] .memory-card[data-face="matched"], .game[data-skin="memory"] .memory-card[data-face="matched"]:hover { background: var(--chalk-yellow); border: 3px solid var(--paper); color: var(--ink); }
+
+/* Letter tiles are paper squares. */
+.game[data-skin="unscramble"] .tile { background: var(--paper); border-color: var(--paper); color: var(--ink); box-shadow: 0 4px 0 #9fbdab; }
+.game[data-skin="unscramble"] .tile:hover { background: var(--chalk-yellow); }
+.game[data-skin="unscramble"] .tile[aria-disabled="true"] { background: var(--surface); border-color: var(--border); color: transparent; box-shadow: none; }
+
+.game-setup label { grid-template-columns: minmax(0, 1fr); }
+
+/* How to play: every game opens on it, and it can be read again during the match. */
+.game-intro[data-intro]:not([hidden]) ~ form.game-setup { display: none; }
+.game-intro h2 { margin-top: 0; }
+.game-goal { font-size: 1.15rem; }
+.game-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; margin: 1rem 0 1.25rem; padding: 0; list-style: none; counter-reset: step; }
+.game-steps li { padding: 0.75rem 0.9rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); counter-increment: step; }
+.game-steps li::before { content: counter(step); display: grid; place-items: center; width: 2rem; height: 2rem; margin-bottom: 0.5rem; border-radius: 50%; background: var(--green); color: var(--on-green); font-weight: 700; }
+.game-help { max-width: min(34rem, 92vw); padding: 1.25rem 1.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.game-help::backdrop { background: rgb(5 18 12 / 0.7); }
+.game-help h2 { margin-top: 0; }
+
+/* Two levels of buttons: the move is large and central, the match controls are small and below. */
+.game .main-actions { justify-content: center; }
+.game[data-skin] .main-actions button { min-width: 10rem; min-height: 3.5rem; justify-content: center; font-size: 1.25rem; }
+.game .game-tools { justify-content: center; gap: 0.5rem; margin-top: 0.75rem; }
+.game [data-board] > .main-actions + .game-tools { padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.game[data-skin] .game-tools :is(button, a.button) { min-height: 2.5rem; padding: 0.3rem 0.9rem; border-width: 1px; border-color: var(--border); font-size: 0.9rem; box-shadow: none; }
+.game[data-skin] [data-board] .game-tools a.button { color: var(--text); }
+.hot-howto { max-width: 28ch; font-size: clamp(1.1rem, 2.4vw, 1.5rem); color: var(--muted); }
+
+/* Projectors and small laptops: the introduction and its button fit without scrolling. */
+@media (min-width: 48rem) and (max-height: 52rem) {
+  .game:not(.playing) { padding-block: 0.75rem; }
+  .game:not(.playing) h1 { margin-bottom: 0.4rem; font-size: 1.6rem; }
+  .game-back { margin: 0; }
+  .game-intro h2 { margin-bottom: 0.25rem; font-size: 1.35rem; }
+  .game-intro p { margin-block: 0.25rem; }
+  .game-steps { grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.5rem; margin-block: 0.6rem 0.75rem; }
+  .game-steps li { padding: 0.5rem 0.7rem; }
+  .game-steps li::before { margin-bottom: 0.25rem; }
+}

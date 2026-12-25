@@ -3,7 +3,7 @@ import '@fontsource-variable/fraunces/wght.css';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
-import { areas, type AreaId } from '../lib/areas';
+import { areas, hasContent, type AreaId } from '../lib/areas';
 import { getPublishedLessons } from '../lib/lessons';
 import { brand } from '../lib/site';
 import { copyrightYears } from '../lib/years';
@@ -38,10 +38,10 @@ const breadcrumbData = breadcrumbs && {
   })),
 };
 
-// An area appears in the menu only once it has a published lesson (grammar always does).
+// An area appears in the menu only once it has something to show.
 const published = await getPublishedLessons();
 const areaLinks = areas
-  .filter((area) => area.id === 'gramatica' || published.some((lesson) => lesson.data.area === area.id))
+  .filter((area) => hasContent(area.id, published))
   .map((area) => ({ id: area.id, href: url(`${area.id}/`), label: area.title }));
 
 const links = [

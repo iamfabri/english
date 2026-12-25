@@ -1,0 +1,211 @@
+---
+import GameSetup from '../../components/GameSetup.astro';
+import GameRules from '../../components/GameRules.astro';
+import Layout from '../../layouts/Layout.astro';
+import { getVocabularyThemes } from '../../lib/games/themes';
+import { url } from '../../lib/url';
+import '../../styles/games.css';
+
+const themes = await getVocabularyThemes();
+const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a palavra em inglês pelas dicas da equipe, com cronômetro e placar.';
+---
+
+<Layout section="classroom-games" title="Hot Seat" description={description}>
+  <div class="container block game" data-game data-skin="hot-seat">
+    <p class="game-back"><a href={url('classroom-games/')}>← Classroom Games</a></p>
+    <h1 lang="en">Hot Seat</h1>
+    <GameRules
+      intro="“Hot seat” é a “cadeira quente”, a berlinda: quem senta nela precisa adivinhar. Não é a batata quente."
+      goal="fazer o colega adivinhar o máximo de palavras antes de o tempo acabar."
+      steps={[
+        "Divida a turma em equipes. Um aluno da equipe da vez senta de costas para o telão.",
+        "Aperte “Mostrar a palavra”: a turma vê a palavra, menos ele, e o relógio começa.",
+        "A equipe dá dicas em inglês, sem falar a palavra nem traduzir. Para “bedroom”: “You sleep in this room.”",
+        "Acertou? Aperte “Acertou” e vem outra. Travou? Aperte “Pular”.",
+        "Acabou o tempo, é a vez da outra equipe. Em turmas iniciantes, o professor pode liberar uma dica em português.",
+      ]}
+    />
+
+    <GameSetup themes={themes}>
+      <label>
+        Tempo por vez
+        <select name="seconds">
+          <option value="30">30 segundos</option>
+          <option value="60" selected>60 segundos</option>
+          <option value="90">90 segundos</option>
+        </select>
+      </label>
+      <label class="game-check">
+        <input type="checkbox" name="translation" />
+        Mostrar a tradução
+      </label>
+    </GameSetup>
+
+    <section data-board hidden aria-label="Partida">
+      <ol class="scores" data-scores aria-label="Placar"></ol>
+      <p class="game-status" role="status" data-status></p>
+
+      <div class="stage">
+        <p class="timer" role="timer" data-timer></p>
+        <p class="hot-word" lang="en" data-word></p>
+        <p class="hot-meaning" data-meaning></p>
+        <p class="hot-howto" data-howto>Quem vai adivinhar senta de costas. A equipe dá as dicas em inglês.</p>
+      </div>
+
+      <div class="actions main-actions">
+        <button type="button" data-start>▶ Mostrar a palavra</button>
+        <button type="button" data-correct hidden>✓ Acertou! +1</button>
+        <button type="button" class="secondary" data-skip hidden>↷ Pular</button>
+        <button type="button" data-next hidden>Próxima equipe →</button>
+      </div>
+      <div class="actions game-tools">
+        <button type="button" class="secondary" data-finish>Encerrar jogo</button>
+        <a class="button secondary" href={url('classroom-games/')}>← Voltar aos jogos</a>
+        <button type="button" class="secondary" data-help>Como jogar</button>
+        <button type="button" class="secondary" data-restart>Nova partida</button>
+        <button type="button" class="secondary" data-music>Música: ligada</button>
+        <button type="button" class="secondary" data-fullscreen hidden>Tela cheia</button>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { correct, currentWord, hotSeatWords, newMatch, nextTeam, secondsLeft, skip, type HotSeatState } from '../../lib/games/hot-seat';
+  import { createSoundtrack } from '../../lib/games/music';
+  import { winners } from '../../lib/games/shared';
+  import { enableFullscreen, enableMusic, finalResult, pairsFor, renderScores, teamName } from '../../lib/games/ui';
+
+  const game = document.querySelector<HTMLElement>('[data-game]')!;
+  const form = game.querySelector<HTMLFormElement>('[data-setup]')!;
+  const board = game.querySelector<HTMLElement>('[data-board]')!;
+  const part = <T extends HTMLElement = HTMLButtonElement>(name: string) => game.querySelector<T>(`[data-${name}]`)!;
+
+  const scores = part<HTMLElement>('scores');
+  const status = part<HTMLElement>('status');
+  const timer = part<HTMLElement>('timer');
+  const word = part<HTMLElement>('word');
+  const meaning = part<HTMLElement>('meaning');
+  const howto = part<HTMLElement>('howto');
+  const [start, right, pass, next, finish] = ['start', 'correct', 'skip', 'next', 'finish'].map((name) => part(name));
+
+  let state: HotSeatState;
+  let seconds = 60;
+  let showMeaning = false;
+  let ticking: number | undefined;
+  const soundtrack = createSoundtrack();
+
+  function show(visible: HTMLButtonElement[]) {
+    for (const button of [start, right, pass, next]) button.hidden = !visible.includes(button);
+  }
+
+  function showWord() {
+    const { en, pt } = currentWord(state);
+    word.textContent = en;
+    meaning.textContent = showMeaning ? pt : '';
+  }
+
+  function stopClock() {
+    clearInterval(ticking);
+    ticking = undefined;
+    soundtrack.stop();
+  }
+
+  function clearStage() {
+    word.textContent = '';
+    meaning.textContent = '';
+  }
+
+  /** Waiting for the next player to sit down: the word stays hidden. */
+  function waitForPlayer() {
+    stopClock();
+    clearStage();
+    timer.textContent = `${seconds}s`;
+    timer.classList.remove('urgent');
+    status.textContent = `Vez da ${teamName(state.team)}.`;
+    howto.hidden = false;
+    renderScores(scores, state.scores, state.team);
+    finish.hidden = false;
+    show([start]);
+    start.focus({ preventScroll: true });
+  }
+
+  function endTurn() {
+    stopClock();
+    soundtrack.timeUp();
+    const points = state.turnPoints === 1 ? '1 acerto' : `${state.turnPoints} acertos`;
+    status.textContent = `Tempo! ${teamName(state.team)} fez ${points} nesta vez.`;
+    show([next]);
+    next.focus();
+  }
+
+  start.addEventListener('click', () => {
+    const endsAt = Date.now() + seconds * 1000;
+    status.textContent = `${teamName(state.team)} jogando.`;
+    howto.hidden = true;
+    showWord();
+    show([right, pass]);
+    right.focus();
+    soundtrack.start();
+    ticking = window.setInterval(() => {
+      const left = secondsLeft(endsAt, Date.now());
+      timer.textContent = `${left}s`;
+      if (left === 0) endTurn();
+      else if (left <= 10) soundtrack.hurry();
+      timer.classList.toggle('urgent', left <= 10);
+    }, 200);
+  });
+
+  right.addEventListener('click', () => {
+    state = correct(state);
+    soundtrack.point();
+    renderScores(scores, state.scores, state.team);
+    showWord();
+  });
+
+  pass.addEventListener('click', () => {
+    state = skip(state);
+    showWord();
+  });
+
+  next.addEventListener('click', () => {
+    state = nextTeam(state);
+    waitForPlayer();
+  });
+
+  finish.addEventListener('click', () => {
+    stopClock();
+    clearStage();
+    timer.textContent = '';
+    status.textContent = `Fim de jogo! ${finalResult(state.scores, winners(state.scores))}`;
+    renderScores(scores, state.scores, null);
+    show([]);
+    finish.hidden = true;
+    part('restart').focus();
+  });
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const choice = new FormData(form);
+    seconds = Number(choice.get('seconds'));
+    showMeaning = choice.has('translation');
+    state = newMatch(hotSeatWords(pairsFor(String(choice.get('theme')))), Number(choice.get('teams')));
+    form.hidden = true;
+    board.hidden = false;
+    game.classList.add('playing');
+    game.scrollIntoView();
+    waitForPlayer();
+  });
+
+  part('restart').addEventListener('click', () => {
+    stopClock();
+    board.hidden = true;
+    form.hidden = false;
+    game.classList.remove('playing');
+    form.querySelector('select')!.focus();
+  });
+
+  enableMusic(part('music'), soundtrack, () => ticking !== undefined);
+  enableFullscreen(part('fullscreen'), game);
+  form.querySelector('button')!.disabled = false;
+</script>

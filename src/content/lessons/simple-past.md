@@ -1,6 +1,6 @@
 ---
-title: Simple Past
-seoTitle: "Simple Past: was, were, -ed e did (aula A2)"
+title: Past Simple
+seoTitle: "Past Simple: was, were, -ed e did (aula A2)"
 description: Fale do passado com was e were, verbos regulares e irregulares, negativa e perguntas com did, pronúncia e exercícios.
 level: A2
 order: 4
@@ -85,9 +85,9 @@ Nível A2 (CEFR). Ao final, você vai conseguir:
 - reconhecer as três pronúncias do **-ed**;
 - fazer frases negativas e perguntas com <i lang="en">did</i>.
 
-## Quando usar o Simple Past
+## Quando usar o Past Simple
 
-Usamos o <i lang="en">Simple Past</i> para algo terminado, muitas vezes com a indicação de quando foi:
+Usamos o <i lang="en">Past Simple</i> para algo terminado, muitas vezes com a indicação de quando foi:
 
 - <i lang="en">I visited my grandmother yesterday.</i> (Visitei minha avó ontem.)
 - <i lang="en">We lived in Recife in 2020.</i> (Moramos em Recife em 2020.)
@@ -228,7 +228,7 @@ A formação é quase a mesma. Veja as diferenças mais úteis.
 | <i lang="en-GB">I learnt a lot.</i> | <i lang="en-US">I learned a lot.</i> | Aprendi muito. |
 | <i lang="en-GB">I've just eaten.</i> | <i lang="en-US">I just ate.</i> | Acabei de comer. |
 
-No britânico, <i lang="en-GB">learned</i> também é correto. Com <i lang="en">just</i>, o britânico costuma usar outro tempo, o Present Perfect, e o americano aceita bem o Simple Past.
+No britânico, <i lang="en-GB">learned</i> também é correto. Com <i lang="en">just</i>, o britânico costuma usar outro tempo, o Present Perfect, e o americano aceita bem o Past Simple.
 
 ## Resumo
 

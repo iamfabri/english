@@ -128,7 +128,7 @@ A frase em inglês precisa de sujeito, e para o tempo usamos <i lang="en">it</i>
 - Errado: <i lang="en">I am usually get up at nine.</i>
 - Certo: <i lang="en">I usually get up at nine.</i> (Geralmente levanto às nove.)
 
-Rotina pede Simple Present, sem <i lang="en">am</i>.
+Rotina pede Present Simple, sem <i lang="en">am</i>.
 
 ## Britânico e americano
 

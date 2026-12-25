@@ -1,7 +1,7 @@
 ---
-title: Simple Present
-seoTitle: "Simple Present: rotina, do e does (aula A1)"
-description: Use o Simple Present para falar de rotinas, hábitos e fatos, com o -s da terceira pessoa, do e does.
+title: Present Simple
+seoTitle: "Present Simple: rotina, do e does (aula A1)"
+description: Use o Present Simple para falar de rotinas, hábitos e fatos, com o -s da terceira pessoa, do e does.
 level: A1
 order: 2
 minutes: 25
@@ -68,29 +68,29 @@ exercises:
 
 Nível A1 (CEFR). Ao final, você vai conseguir:
 
-- falar de rotina, hábitos e fatos com o Simple Present;
+- falar de rotina, hábitos e fatos com o Present Simple;
 - usar o **-s** da terceira pessoa (he, she, it) sem esquecer;
 - fazer frases negativas e perguntas com <i lang="en">do</i> e <i lang="en">does</i>;
 - perceber quando o verbo é o <i lang="en">to be</i>, que não usa <i lang="en">do</i> nem <i lang="en">does</i>.
 
-## Quando usar o Simple Present
+## Quando usar o Present Simple
 
-Usamos o <i lang="en">Simple Present</i> para falar do que é **regular** ou **sempre verdadeiro**:
+Usamos o <i lang="en">Present Simple</i> para falar do que é **regular** ou **sempre verdadeiro**:
 
 - Rotinas e hábitos: <i lang="en">I wake up at six.</i> (Eu acordo às seis.)
 - Fatos e verdades gerais: <i lang="en">Water boils at 100 degrees Celsius.</i> (A água ferve a 100 graus Celsius, ao nível do mar.)
 - Gostos e situações habituais ou relativamente estáveis: <i lang="en">She likes music.</i> (Ela gosta de música.) / <i lang="en">They live in London.</i> (Eles moram em Londres.)
 - Horários fixos: <i lang="en">The class starts at eight.</i> (A aula começa às oito.)
 
-Também usamos o Simple Present com verbos de **estado**, que dizem como alguém se sente, o que pensa ou o que tem: <i lang="en">like</i> (gostar), <i lang="en">love</i> (amar), <i lang="en">know</i> (saber, conhecer), <i lang="en">want</i> (querer), <i lang="en">need</i> (precisar), <i lang="en">have</i> (ter). Dizemos <i lang="en">I know the answer.</i> (Eu sei a resposta, agora.) e <i lang="en">She wants water.</i> (Ela quer água.)
+Também usamos o Present Simple com verbos de **estado**, que dizem como alguém se sente, o que pensa ou o que tem: <i lang="en">like</i> (gostar), <i lang="en">love</i> (amar), <i lang="en">know</i> (saber, conhecer), <i lang="en">want</i> (querer), <i lang="en">need</i> (precisar), <i lang="en">have</i> (ter). Dizemos <i lang="en">I know the answer.</i> (Eu sei a resposta, agora.) e <i lang="en">She wants water.</i> (Ela quer água.)
 
 Para ações que estão em andamento **neste momento**, geralmente usamos o Present Continuous, que veremos em outra aula. Compare:
 
-| Simple Present | Present Continuous (próxima aula) |
+| Present Simple | Present Continuous (próxima aula) |
 | --- | --- |
 | <i lang="en">She works in a bank.</i> (Ela trabalha em um banco: é o trabalho dela.) | <i lang="en">She is working.</i> (Ela está trabalhando agora.) |
 
-Por enquanto, guarde só isto: para rotina, hábito e fato, use o Simple Present, sem <i lang="en">is</i> antes do verbo.
+Por enquanto, guarde só isto: para rotina, hábito e fato, use o Present Simple, sem <i lang="en">is</i> antes do verbo.
 
 ## Afirmativa
 
@@ -208,7 +208,7 @@ O verbo to be não usa <i lang="en">do</i> nem <i lang="en">does</i>. Para o ver
 - Errado: <i lang="en">She is work in a bank.</i>
 - Certo: <i lang="en">She works in a bank.</i> (Ela trabalha em um banco.) ou <i lang="en">She is a bank clerk.</i> (Ela é bancária.)
 
-No Simple Present, para dizer que alguém trabalha, usamos <i lang="en">She works</i>. Não colocamos <i lang="en">is</i> antes de <i lang="en">work</i> ou <i lang="en">works</i> nessa estrutura. Mais adiante, você vai aprender a usar o verb to be com verbos terminados em -ing, como em <i lang="en">She is working</i>. Isso é o Present Continuous, outro tempo verbal.
+No Present Simple, para dizer que alguém trabalha, usamos <i lang="en">She works</i>. Não colocamos <i lang="en">is</i> antes de <i lang="en">work</i> ou <i lang="en">works</i> nessa estrutura. Mais adiante, você vai aprender a usar o verb to be com verbos terminados em -ing, como em <i lang="en">She is working</i>. Isso é o Present Continuous, outro tempo verbal.
 
 ### Dizer haves
 
@@ -226,7 +226,7 @@ A pergunta também precisa de sujeito, que vem entre o <i lang="en">do</i> e o v
 
 ## Britânico e americano
 
-A estrutura do Simple Present é a mesma nas duas variantes. As diferenças estão em algumas expressões e na grafia.
+A estrutura do Present Simple é a mesma nas duas variantes. As diferenças estão em algumas expressões e na grafia.
 
 ### Ter, no sentido de possuir
 
@@ -260,7 +260,7 @@ No britânico, <i lang="en-GB">practise</i> é o verbo e <i lang="en-GB">practic
 
 ## Resumo
 
-- Use o Simple Present para **rotinas, hábitos e fatos**.
+- Use o Present Simple para **rotinas, hábitos e fatos**.
 - Com <i lang="en">he, she, it</i>, o verbo recebe **-s** ou **-es**; <i lang="en">have</i> vira <i lang="en">has</i>.
 - Negativa: <i lang="en">She doesn't work here.</i> (Ela não trabalha aqui.)
 - Interrogativa: <i lang="en">Does she work here?</i> (Ela trabalha aqui?)

@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const astro = join(root, 'node_modules', 'astro', 'bin', 'astro.mjs');
 const outRoot = join(root, '.astro', 'test-dist');
-const upcoming = ['Classroom Games'];
 
 after(() => rmSync(outRoot, { recursive: true, force: true }));
 
@@ -30,7 +29,7 @@ for (const base of ['/', '/fabri-english/']) {
     const read = (file: string) => readFileSync(join(outDir, file), 'utf8');
 
     test('generates the expected pages', () => {
-      for (const file of ['index.html', '404.html', 'gramatica/index.html', 'aulas/verb-to-be/index.html', 'aulas/present-continuous/index.html', 'aulas/simple-past/index.html', 'aulas/ingles-para-gamers/index.html', 'aulas/cumprimentos-e-apresentacoes/index.html', 'aulas/numeros-e-idade/index.html', 'aulas/familia/index.html', 'aulas/rotina-diaria/index.html', 'aulas/casa-e-objetos/index.html', 'aulas/comida-e-bebidas/index.html', 'aulas/cores-e-roupas/index.html', 'aulas/mr-hills-bakery/index.html', 'aulas/video-call-from-the-park/index.html', 'aulas/anas-saturday/index.html', 'aulas/leos-lost-bag/index.html', 'vocabulario/index.html', 'reading/index.html', 'sobre/index.html', 'contato/index.html', 'privacidade/index.html']) {
+      for (const file of ['index.html', '404.html', 'gramatica/index.html', 'aulas/verb-to-be/index.html', 'aulas/present-continuous/index.html', 'aulas/simple-past/index.html', 'aulas/ingles-para-gamers/index.html', 'aulas/cumprimentos-e-apresentacoes/index.html', 'aulas/numeros-e-idade/index.html', 'aulas/familia/index.html', 'aulas/rotina-diaria/index.html', 'aulas/casa-e-objetos/index.html', 'aulas/comida-e-bebidas/index.html', 'aulas/cores-e-roupas/index.html', 'aulas/mr-hills-bakery/index.html', 'aulas/video-call-from-the-park/index.html', 'aulas/anas-saturday/index.html', 'aulas/leos-lost-bag/index.html', 'vocabulario/index.html', 'classroom-games/index.html', 'classroom-games/memory/index.html', 'classroom-games/hot-seat/index.html', 'classroom-games/unscramble/index.html', 'classroom-games/practice/index.html', 'reading/index.html', 'sobre/index.html', 'contato/index.html', 'privacidade/index.html']) {
         assert.ok(existsSync(join(outDir, file)), `missing ${file}`);
       }
     });
@@ -62,15 +61,24 @@ for (const base of ['/', '/fabri-english/']) {
       }
     });
 
-    test('keeps upcoming topics out of the header and never links them', () => {
-      const header = read('index.html').match(/<header class="site-header"[\s\S]*?<\/header>/)![0];
+    test('classroom games: menu entry, home card and every game listed', () => {
+      const home = read('index.html');
+      const header = home.match(/<header class="site-header"[\s\S]*?<\/header>/)![0];
+      assert.ok(header.includes(`href="${base}classroom-games/"`), 'menu links to the games area');
       assert.ok(!header.includes('Em breve'));
 
-      const html = read('index.html');
-      const links = [...html.matchAll(/<a\s[^>]*>([\s\S]*?)<\/a>/g)].map((match) => match[1]);
-      for (const topic of upcoming) {
-        assert.ok(html.includes(topic), `index.html: missing ${topic}`);
-        assert.ok(!links.some((label) => label.includes(topic)), `${topic} should not be a link`);
+      const area = read('classroom-games/index.html');
+      for (const game of ['memory', 'hot-seat', 'unscramble']) assert.ok(area.includes(`href="${base}classroom-games/${game}/"`), game);
+      assert.ok(area.includes('href="https://iamfabri.com/exchange-program-game/" target="_blank" rel="noopener"'));
+    });
+
+    test('word games offer the vocabulary lessons as themes', () => {
+      for (const game of ['memory', 'hot-seat', 'unscramble']) {
+        const html = read(`classroom-games/${game}/index.html`);
+        const themes = JSON.parse(html.match(/<script type="application\/json" id="game-themes">([\s\S]*?)<\/script>/)![1]);
+        assert.ok(themes.length >= 8, `${game}: ${themes.length} themes`);
+        const house = themes.find((theme: { id: string }) => theme.id === 'casa-e-objetos');
+        assert.ok(house.pairs.some((pair: { en: string; pt: string }) => pair.en === 'kitchen' && pair.pt === 'cozinha'));
       }
     });
 
@@ -78,7 +86,7 @@ for (const base of ['/', '/fabri-english/']) {
       const xml = read('sitemap.xml');
       const origin = base === '/' ? 'https://example.com/' : 'https://example.com/fabri-english/';
       const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-      for (const path of ['', 'gramatica/', 'vocabulario/', 'aulas/verb-to-be/', 'aulas/simple-present/', 'aulas/present-continuous/', 'aulas/simple-past/', 'aulas/ingles-para-gamers/', 'aulas/cumprimentos-e-apresentacoes/', 'aulas/numeros-e-idade/', 'aulas/familia/', 'aulas/rotina-diaria/', 'aulas/casa-e-objetos/', 'aulas/comida-e-bebidas/', 'aulas/cores-e-roupas/', 'reading/', 'aulas/mr-hills-bakery/', 'aulas/video-call-from-the-park/', 'aulas/anas-saturday/', 'aulas/leos-lost-bag/', 'sobre/', 'privacidade/']) {
+      for (const path of ['', 'gramatica/', 'vocabulario/', 'aulas/verb-to-be/', 'aulas/simple-present/', 'aulas/present-continuous/', 'aulas/simple-past/', 'aulas/ingles-para-gamers/', 'level-test/', 'aulas/cumprimentos-e-apresentacoes/', 'aulas/numeros-e-idade/', 'aulas/familia/', 'aulas/rotina-diaria/', 'aulas/casa-e-objetos/', 'aulas/comida-e-bebidas/', 'aulas/cores-e-roupas/', 'classroom-games/', 'classroom-games/memory/', 'classroom-games/hot-seat/', 'classroom-games/unscramble/', 'classroom-games/practice/', 'reading/', 'aulas/mr-hills-bakery/', 'aulas/video-call-from-the-park/', 'aulas/anas-saturday/', 'aulas/leos-lost-bag/', 'sobre/', 'privacidade/']) {
         assert.ok(locs.includes(origin + path), `sitemap: missing ${origin + path}`);
       }
       assert.ok(locs.every((loc) => loc.startsWith(origin) && existsSync(join(outDir, loc.slice(origin.length), 'index.html'))), 'sitemap: every address is a built page');
@@ -118,12 +126,6 @@ for (const base of ['/', '/fabri-english/']) {
       assert.ok(order[0] > 0 && order[0] < order[1], 'A1 lesson comes before the A2 deep dive');
       assert.ok(order.every((position, index) => position > (order[index - 1] ?? 0)), 'the A1 lessons follow the path order');
       assert.ok(!area.includes('Em breve'), 'every lesson in the vocabulary path is published');
-    });
-
-    test('has no empty area pages', () => {
-      for (const area of ['classroom-games']) {
-        assert.ok(!existsSync(join(outDir, area, 'index.html')), `${area} should not exist yet`);
-      }
     });
 
     test('renders the lesson tables and all exercises', () => {

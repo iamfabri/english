@@ -4,7 +4,7 @@ import { Image } from 'astro:assets';
 import AreaIcon from '../components/AreaIcon.astro';
 import HeroArt from '../components/HeroArt.astro';
 import Layout from '../layouts/Layout.astro';
-import { areas, grammarPath } from '../lib/areas';
+import { areas, grammarPath, hasContent } from '../lib/areas';
 import { getPublishedLessons } from '../lib/lessons';
 import { url } from '../lib/url';
 
@@ -15,7 +15,6 @@ const upcomingGrammar = grammarPath.filter((topic) => !published.has(topic.id));
 // Optional: saving a file as src/assets/teacher.(jpg|jpeg|png|webp) replaces the signature.
 const photos = import.meta.glob<{ default: ImageMetadata }>('/src/assets/teacher.{jpg,jpeg,png,webp}', { eager: true });
 const photo = Object.values(photos)[0]?.default;
-const count = (area: string) => lessons.filter((lesson) => lesson.data.area === area).length;
 ---
 
 <Layout section="inicio" title="Aulas de Inglês sem Enrolação" description="Aulas de inglês explicadas em português, com exemplos traduzidos e exercícios corrigidos na hora.">
@@ -33,6 +32,7 @@ const count = (area: string) => lessons.filter((lesson) => lesson.data.area === 
             </a>
           )}
           <a class="button secondary" href={url('gramatica/')}>Ver a gramática</a>
+          <a class="button secondary" href={url('level-test/')}>Testar meu nível</a>
         </div>
       </div>
       <HeroArt />
@@ -69,7 +69,7 @@ const count = (area: string) => lessons.filter((lesson) => lesson.data.area === 
     <p class="section-lead">Cada área reúne um tipo de prática. Novas aulas entram aos poucos.</p>
     <ul class="cards">
       {areas.map((area) => (
-        <li class:list={['card', `card-${area.id}`, { 'card-active': count(area.id) > 0 }]}>
+        <li class:list={['card', `card-${area.id}`, { 'card-active': hasContent(area.id, lessons) }]}>
           <AreaIcon area={area.id} />
           <h3 lang={area.lang}>{area.title}</h3>
           <p>{area.summary}</p>
@@ -78,7 +78,7 @@ const count = (area: string) => lessons.filter((lesson) => lesson.data.area === 
               A caminho: <span lang="en">{upcomingGrammar.map((topic) => topic.title).join(', ')}</span>.
             </p>
           )}
-          {count(area.id) > 0 ? (
+          {hasContent(area.id, lessons) ? (
             <a class="card-link" href={url(`${area.id}/`)}>
               Ver {area.title.toLowerCase()} <span aria-hidden="true">→</span>
             </a>

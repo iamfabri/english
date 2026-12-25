@@ -1,0 +1,241 @@
+---
+import GameRules from '../../components/GameRules.astro';
+import Layout from '../../layouts/Layout.astro';
+import { getVocabularyThemes } from '../../lib/games/themes';
+import { url } from '../../lib/url';
+import '../../styles/games.css';
+
+const themes = await getVocabularyThemes();
+// "<" is escaped so that no lesson text can close the script element.
+const data = JSON.stringify(themes).replace(/</g, '\\u003c');
+const description = 'Treino rápido de inglês para estudar sozinho: rodadas curtas de vocabulário com correção na hora, áudio e revisão dos erros.';
+---
+
+<Layout section="classroom-games" title="Treino rápido" description={description}>
+  <div class="container block game" data-game data-skin="practice">
+    <p class="game-back"><a href={url('classroom-games/')}>← Classroom Games</a></p>
+    <h1>Treino rápido</h1>
+    <GameRules
+      intro="É um treino para fazer sozinho, no celular ou no computador."
+      goal="acertar as dez perguntas da rodada."
+      steps={[
+        "Você vai escolher o significado, escolher a palavra em inglês, ouvir e escrever.",
+        "Responda e aperte “Conferir”.",
+        "O que errar volta no final, e depois aparece a lista para revisar.",
+      ]}
+    />
+
+    <script type="application/json" id="game-themes" set:html={data}></script>
+    <noscript><p class="notice">Este treino precisa de JavaScript.</p></noscript>
+
+    <form class="game-setup" data-setup>
+      <label>
+        Tema
+        <select name="theme">
+          {themes.map((theme) => <option value={theme.id}>{theme.title}</option>)}
+          <option value="all">Todos os temas</option>
+        </select>
+      </label>
+      <button type="submit" disabled>Começar</button>
+    </form>
+
+    <section class="practice" data-board hidden aria-label="Treino">
+      <div class="practice-top">
+        <progress data-progress max="10" value="0" aria-label="Perguntas concluídas"></progress>
+        <span data-streak></span>
+      </div>
+
+      <form data-answer autocomplete="off">
+        <h2 data-prompt></h2>
+        <p class="practice-word" data-word></p>
+        <button type="button" class="secondary" data-listen hidden>🔊 Ouvir</button>
+        <div class="practice-options" data-options></div>
+        <label class="practice-type" data-type hidden>
+          Sua resposta
+          <input type="text" name="typed" lang="en" spellcheck="false" autocapitalize="off" />
+        </label>
+        <button type="submit" data-check>Conferir</button>
+      </form>
+
+      <div class="practice-feedback" data-feedback role="status"></div>
+      <button type="button" data-continue hidden>Continuar</button>
+
+      <div data-summary hidden></div>
+
+      <div class="actions game-tools">
+        <a class="button secondary" href={url('classroom-games/')}>← Voltar aos jogos</a>
+        <button type="button" class="secondary" data-help>Como jogar</button>
+        <button type="button" class="secondary" data-restart>Outro tema</button>
+        <button type="button" class="secondary" data-sound>Som: ligado</button>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { createSoundtrack } from '../../lib/games/music';
+  import { buildQuestions, current, expected, isRight, newRound, respond, type PracticeState, type Question } from '../../lib/games/practice';
+  import { enableMusic, pairsFor } from '../../lib/games/ui';
+
+  const game = document.querySelector<HTMLElement>('[data-game]')!;
+  const setup = game.querySelector<HTMLFormElement>('[data-setup]')!;
+  const board = game.querySelector<HTMLElement>('[data-board]')!;
+  const form = game.querySelector<HTMLFormElement>('[data-answer]')!;
+  const part = <T extends HTMLElement = HTMLElement>(name: string) => game.querySelector<T>(`[data-${name}]`)!;
+
+  const progress = part<HTMLProgressElement>('progress');
+  const options = part('options');
+  const feedback = part('feedback');
+  const summary = part('summary');
+  const listen = part<HTMLButtonElement>('listen');
+  const check = part<HTMLButtonElement>('check');
+  const next = part<HTMLButtonElement>('continue');
+  const typed = form.querySelector<HTMLInputElement>('input')!;
+  const sounds = createSoundtrack();
+  const canListen = 'speechSynthesis' in window;
+
+  let state: PracticeState;
+  let streak = 0;
+
+  const PROMPTS: Record<Question['kind'], string> = {
+    meaning: 'O que significa?',
+    english: 'Como se diz em inglês?',
+    listen: 'O que você ouviu?',
+    write: 'Escreva em inglês',
+  };
+
+  /** British voice when the device has one. */
+  function say(text: string) {
+    if (!canListen) return;
+    speechSynthesis.cancel();
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = 'en-GB';
+    speech.rate = 0.85;
+    const voice = speechSynthesis.getVoices().find((item) => item.lang.replace('_', '-') === 'en-GB');
+    if (voice) speech.voice = voice;
+    speechSynthesis.speak(speech);
+  }
+
+  function option(text: string, lang: string) {
+    const label = document.createElement('label');
+    label.className = 'practice-option';
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'option';
+    radio.value = text;
+    const span = document.createElement('span');
+    span.lang = lang;
+    span.textContent = text;
+    label.append(radio, span);
+    return label;
+  }
+
+  function ask() {
+    const question = current(state);
+    progress.value = state.done;
+    part('streak').textContent = streak > 1 ? `🔥 ${streak} seguidas` : '';
+    feedback.textContent = '';
+    feedback.removeAttribute('data-result');
+    next.hidden = true;
+    form.hidden = !question;
+    summary.hidden = Boolean(question);
+    if (!question) return finish();
+
+    const { kind, pair } = question;
+    part('prompt').textContent = PROMPTS[kind];
+    const word = part('word');
+    word.textContent = kind === 'meaning' ? pair.en : kind === 'listen' ? '' : pair.pt;
+    word.lang = kind === 'meaning' ? 'en' : 'pt-BR';
+    listen.hidden = !canListen || (kind !== 'listen' && kind !== 'meaning');
+    options.replaceChildren(...question.options.map((text) => option(text, kind === 'meaning' ? 'pt-BR' : 'en')));
+    part('type').hidden = kind !== 'write';
+    typed.value = '';
+    typed.disabled = false;
+    check.hidden = false;
+    if (kind === 'write') typed.focus();
+    else options.querySelector('input')!.focus();
+    if (kind === 'listen') say(pair.en);
+  }
+
+  function finish() {
+    const title = document.createElement('h2');
+    title.textContent = `Rodada concluída: ${state.right} de ${state.total} de primeira.`;
+    summary.replaceChildren(title);
+    if (state.missed.length) {
+      const note = document.createElement('p');
+      note.textContent = 'Para revisar:';
+      const list = document.createElement('ul');
+      list.append(
+        ...state.missed.map(({ en, pt }) => {
+          const item = document.createElement('li');
+          const english = document.createElement('strong');
+          english.lang = 'en';
+          english.textContent = en;
+          item.append(english, ` = ${pt}`);
+          return item;
+        }),
+      );
+      summary.append(note, list);
+    }
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.textContent = 'Jogar de novo';
+    again.addEventListener('click', start);
+    summary.append(again);
+    sounds.win();
+    again.focus();
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const question = current(state);
+    if (!question || check.hidden) return;
+    const answer = question.kind === 'write' ? typed.value : String(new FormData(form).get('option') ?? '');
+    if (!answer.trim()) return;
+
+    const right = isRight(question, answer);
+    state = respond(state, answer);
+    streak = right ? streak + 1 : 0;
+    feedback.dataset.result = right ? 'right' : 'wrong';
+    feedback.textContent = right ? `Isso! ${question.pair.en} = ${question.pair.pt}` : `Quase. A resposta é: ${expected(question)} (${question.pair.en} = ${question.pair.pt})`;
+    if (right) sounds.point();
+    else sounds.miss();
+    say(question.pair.en);
+    progress.value = state.done;
+    for (const radio of options.querySelectorAll('input')) radio.disabled = true;
+    typed.disabled = true;
+    check.hidden = true;
+    next.hidden = false;
+    next.focus();
+  });
+
+  next.addEventListener('click', ask);
+  listen.addEventListener('click', () => say(current(state)!.pair.en));
+
+  function start() {
+    const pairs = pairsFor(String(new FormData(setup).get('theme')));
+    state = newRound(buildQuestions(pairs, 10, canListen));
+    streak = 0;
+    progress.max = state.total;
+    setup.hidden = true;
+    board.hidden = false;
+    game.classList.add('playing');
+    game.scrollIntoView();
+    ask();
+  }
+
+  setup.addEventListener('submit', (event) => {
+    event.preventDefault();
+    start();
+  });
+
+  part('restart').addEventListener('click', () => {
+    board.hidden = true;
+    setup.hidden = false;
+    game.classList.remove('playing');
+    setup.querySelector('select')!.focus();
+  });
+
+  enableMusic(part<HTMLButtonElement>('sound'), sounds, () => false, ['Som: ligado', 'Som: desligado']);
+  setup.querySelector('button')!.disabled = false;
+</script>

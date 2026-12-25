@@ -1,0 +1,38 @@
+---
+import type { Theme } from '../lib/games/vocabulary';
+
+interface Props {
+  themes: Theme[];
+  /** Offers a one-player option. */
+  solo?: boolean;
+}
+
+const { themes, solo = false } = Astro.props;
+// "<" is escaped so that no lesson text can close the script element.
+const data = JSON.stringify(themes).replace(/</g, '\\u003c');
+---
+
+<script type="application/json" id="game-themes" set:html={data}></script>
+
+<noscript><p class="notice">Este jogo precisa de JavaScript.</p></noscript>
+
+<form class="game-setup" data-setup>
+  <label>
+    Tema
+    <select name="theme">
+      {themes.map((theme) => <option value={theme.id}>{theme.title}</option>)}
+      <option value="all">Todos os temas</option>
+    </select>
+  </label>
+  <label>
+    {solo ? 'Quem joga' : 'Equipes'}
+    <select name="teams">
+      {solo && <option value="1">Sozinho</option>}
+      <option value="2" selected>2 equipes</option>
+      <option value="3">3 equipes</option>
+      <option value="4">4 equipes</option>
+    </select>
+  </label>
+  <slot />
+  <button type="submit" disabled>Começar</button>
+</form>

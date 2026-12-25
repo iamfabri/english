@@ -58,7 +58,7 @@ Nível A2 (CEFR). Ao final, você vai conseguir:
 
 - entender uma história curta contada no passado;
 - acompanhar a ordem dos acontecimentos;
-- reconhecer verbos regulares e irregulares no Simple Past.
+- reconhecer verbos regulares e irregulares no Past Simple.
 
 ## Antes de ler
 
@@ -147,6 +147,6 @@ A pessoa a quem se pergunta vem logo depois de <i lang="en">ask</i>, sem <i lang
 
 ## Resumo
 
-- A história está no Simple Past: <i lang="en">took, was, sat, walked, stopped, ran</i>.
+- A história está no Past Simple: <i lang="en">took, was, sat, walked, stopped, ran</i>.
 - Negativa: <i lang="en">He did not know what to do.</i>
 - Para acompanhar uma história, observe a ordem das ações e palavras como <i lang="en">then</i> e <i lang="en">so</i>.

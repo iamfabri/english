@@ -1,0 +1,42 @@
+---
+interface Props {
+  /** What the game is, for someone who has never played it. */
+  intro: string;
+  goal: string;
+  steps: string[];
+}
+
+const { intro, goal, steps } = Astro.props;
+---
+
+{/* The first screen of a game. The options only appear after it (see games.css). */}
+<section class="game-intro" data-intro aria-label="Como jogar">
+  <h2>Como jogar</h2>
+  <p>{intro}</p>
+  <p class="game-goal"><strong>Objetivo:</strong> {goal}</p>
+  <ol class="game-steps">
+    {steps.map((step) => <li>{step}</li>)}
+  </ol>
+  <button type="button" data-play>Vamos jogar →</button>
+</section>
+
+<dialog class="game-help" data-rules aria-label="Como jogar">
+  <h2>Como jogar</h2>
+  <p><strong>Objetivo:</strong> {goal}</p>
+  <ol>
+    {steps.map((step) => <li>{step}</li>)}
+  </ol>
+  <form method="dialog"><button>Voltar ao jogo</button></form>
+</dialog>
+
+<script>
+  for (const game of document.querySelectorAll<HTMLElement>('[data-game]')) {
+    const intro = game.querySelector<HTMLElement>('[data-intro]')!;
+    intro.querySelector('[data-play]')!.addEventListener('click', () => {
+      intro.hidden = true;
+      game.querySelector<HTMLSelectElement>('[data-setup] select')!.focus();
+    });
+    const help = game.querySelector<HTMLDialogElement>('[data-rules]')!;
+    game.querySelector('[data-help]')?.addEventListener('click', () => help.showModal());
+  }
+</script>

@@ -1,7 +1,7 @@
 ---
 title: Mr Hill's bakery
 seoTitle: "Mr Hill's bakery: texto em inglês (aula A1)"
-description: Um texto curto no Simple Present sobre a rotina de um padeiro, com vocabulário, tradução e perguntas.
+description: Um texto curto no Present Simple sobre a rotina de um padeiro, com vocabulário, tradução e perguntas.
 area: reading
 level: A1
 order: 9
@@ -58,7 +58,7 @@ Nível A1 (CEFR). Ao final, você vai conseguir:
 
 - entender um texto curto sobre a rotina de uma pessoa;
 - encontrar horários e ações no texto;
-- reconhecer o -s do Simple Present com he, she e it.
+- reconhecer o -s do Present Simple com he, she e it.
 
 ## Antes de ler
 
@@ -128,7 +128,7 @@ O -s já está no <i lang="en">does</i>.
 - Errado: <i lang="en">What time you close?</i>
 - Certo: <i lang="en">What time do you close?</i> (A que horas vocês fecham?)
 
-No Simple Present, a pergunta usa <i lang="en">do</i> ou <i lang="en">does</i> antes do sujeito.
+No Present Simple, a pergunta usa <i lang="en">do</i> ou <i lang="en">does</i> antes do sujeito.
 
 ## Britânico e americano
 

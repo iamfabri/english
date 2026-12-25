@@ -1,0 +1,169 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getPublishedLessons } from '../lib/lessons';
+import { url } from '../lib/url';
+
+const lessons = await getPublishedLessons('gramatica');
+const links = Object.fromEntries(lessons.map((lesson) => [lesson.id, { title: lesson.data.title, href: url(`aulas/${lesson.id}/`) }]));
+// "<" is escaped so that no lesson text can close the script element.
+const data = JSON.stringify(links).replace(/</g, '\\u003c');
+const description = 'Teste de nível de gramática inglesa, do A1 ao C1 ou acima, com explicação de cada resposta em português e indicação do que estudar.';
+---
+
+<Layout section="gramatica" title="Teste de nível" description={description}>
+  <div class="container narrow block level-test" data-test>
+    <h1>Teste de nível</h1>
+
+    <section data-intro>
+      <p class="lead">Descubra por onde começar. São até 30 perguntas de gramática, do A1 ao C1 ou acima.</p>
+      <ul>
+        <li>Cada nível tem 5 perguntas. Com 3 certas, você passa para o próximo.</li>
+        <li>O teste para no primeiro nível em que você não passar.</li>
+        <li>Não sabe? Aperte “Não sei”. Chutar atrapalha o resultado.</li>
+      </ul>
+      <p class="meta">Mede só gramática: não avalia fala, escrita nem escuta, e não é um certificado. Nada é guardado.</p>
+      <button type="button" data-start disabled>Começar o teste</button>
+      <noscript><p class="notice">O teste precisa de JavaScript.</p></noscript>
+    </section>
+
+    <section data-quiz hidden aria-label="Perguntas">
+      <p class="meta" data-position></p>
+      <h2 lang="en" tabindex="-1" data-question></h2>
+      <div class="level-options" data-options></div>
+      <div class="level-feedback" data-feedback role="status"></div>
+      <button type="button" data-continue hidden>Continuar</button>
+    </section>
+
+    <section data-result hidden aria-label="Resultado"></section>
+
+    <script type="application/json" id="test-lessons" set:html={data}></script>
+  </div>
+</Layout>
+
+<script>
+  import { shuffle } from '../lib/games/shared';
+  import { current, levelLabel, newTest, nextLevel, PER_LEVEL, respond, type LevelTest, type Question } from '../lib/level-test';
+
+  const page = document.querySelector<HTMLElement>('[data-test]')!;
+  const part = <T extends HTMLElement = HTMLElement>(name: string) => page.querySelector<T>(`[data-${name}]`)!;
+  const lessons: Record<string, { title: string; href: string }> = JSON.parse(document.getElementById('test-lessons')!.textContent!);
+
+  const intro = part('intro');
+  const quiz = part('quiz');
+  const result = part('result');
+  const heading = part('question');
+  const options = part('options');
+  const feedback = part('feedback');
+  const next = part<HTMLButtonElement>('continue');
+  const start = part<HTMLButtonElement>('start');
+
+  let state: LevelTest;
+
+  function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', lang = '') {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (lang) node.lang = lang;
+    return node;
+  }
+
+  function lessonLink(id: string | undefined) {
+    const lesson = id ? lessons[id] : undefined;
+    if (!lesson) return undefined;
+    const link = element('a', `Aula: ${lesson.title}`);
+    link.href = lesson.href;
+    return link;
+  }
+
+  function choose(question: Question, answer: string | null, chosen?: HTMLButtonElement) {
+    const right = answer === question.options[0];
+    for (const button of options.querySelectorAll('button')) {
+      button.disabled = true;
+      if (button.dataset.value === question.options[0]) button.dataset.mark = 'right';
+    }
+    if (chosen && !right) chosen.dataset.mark = 'wrong';
+    feedback.replaceChildren(element('strong', right ? 'Certo!' : 'A resposta certa está marcada.'), element('p', question.explanation));
+    state = respond(state, answer);
+    next.textContent = state.done ? 'Ver meu resultado' : 'Continuar';
+    next.hidden = false;
+    next.focus();
+  }
+
+  function ask() {
+    const question = current(state);
+    if (!question) return finish();
+    part('position').textContent = `Nível ${levelLabel(question.level)} · pergunta ${(state.index % PER_LEVEL) + 1} de ${PER_LEVEL}`;
+    heading.textContent = question.text;
+    feedback.textContent = '';
+    next.hidden = true;
+    const buttons = shuffle(question.options).map((text) => {
+      const button = element('button', text, 'en');
+      button.type = 'button';
+      button.className = 'secondary';
+      button.dataset.value = text;
+      button.addEventListener('click', () => choose(question, text, button));
+      return button;
+    });
+    const unknown = element('button', 'Não sei');
+    unknown.type = 'button';
+    unknown.className = 'secondary level-unknown';
+    unknown.addEventListener('click', () => choose(question, null));
+    options.replaceChildren(...buttons, unknown);
+    heading.focus();
+  }
+
+  function finish() {
+    quiz.hidden = true;
+    result.hidden = false;
+    const following = nextLevel(state.passed);
+    const title = element('h2', state.passed ? `Seu nível de gramática: ${levelLabel(state.passed)}` : 'Comece pelo A1');
+    title.tabIndex = -1;
+    const advice = following ? `Próximo passo: estudar o nível ${levelLabel(following)}.` : 'Você passou por todos os blocos do teste.';
+    const limit = element('p', 'Este resultado mede só gramática: não avalia fala, escrita nem escuta.');
+    limit.className = 'meta';
+    result.replaceChildren(title, element('p', advice), limit);
+
+    if (state.missed.length) {
+      result.append(element('h3', 'O que revisar'));
+      const list = element('ul');
+      for (const question of state.missed) {
+        const item = element('li');
+        const sentence = element('strong', question.text.replace('___', question.options[0]), 'en');
+        item.append(sentence, element('br'), `${levelLabel(question.level)}: ${question.explanation}`);
+        const link = lessonLink(question.lesson);
+        if (link) item.append(element('br'), link);
+        list.append(item);
+      }
+      result.append(list);
+    }
+    const again = element('button', 'Refazer o teste');
+    again.type = 'button';
+    again.addEventListener('click', begin);
+    result.append(again);
+    title.focus();
+  }
+
+  function begin() {
+    state = newTest();
+    intro.hidden = true;
+    result.hidden = true;
+    quiz.hidden = false;
+    ask();
+  }
+
+  start.addEventListener('click', begin);
+  next.addEventListener('click', ask);
+  start.disabled = false;
+</script>
+
+<style is:global>
+  .level-options { display: grid; gap: 0.75rem; margin-block: 1rem; }
+  .level-options button { justify-content: flex-start; text-align: left; }
+  .level-options button:disabled { opacity: 1; cursor: default; }
+  .level-options button[data-mark="right"] { background: var(--green); border-color: var(--green); color: var(--on-green); }
+  .level-options button[data-mark="right"]::before { content: "✓ "; }
+  .level-options button[data-mark="wrong"] { border-color: var(--error); color: var(--error); }
+  .level-options button[data-mark="wrong"]::before { content: "✗ "; }
+  .level-options .level-unknown { border-style: dashed; }
+  .level-feedback:not(:empty) { margin-bottom: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .level-test li { margin-bottom: 0.75rem; }
+</style>

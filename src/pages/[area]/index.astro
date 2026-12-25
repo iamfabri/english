@@ -1,15 +1,16 @@
 ---
 import AreaIcon from '../../components/AreaIcon.astro';
 import Layout from '../../layouts/Layout.astro';
-import { areas, grammarPath, vocabularyPath } from '../../lib/areas';
+import { areas, grammarPath, hasContent, vocabularyPath } from '../../lib/areas';
+import { games } from '../../lib/games/catalog';
 import { getPublishedLessons } from '../../lib/lessons';
 import { url } from '../../lib/url';
 
-/** Grammar always has a page; other areas get one when their first lesson is published. */
+/** Grammar always has a page; other areas get one when they have a lesson or a game. */
 export async function getStaticPaths() {
   const lessons = await getPublishedLessons();
   return areas
-    .filter((area) => area.id === 'gramatica' || lessons.some((lesson) => lesson.data.area === area.id))
+    .filter((area) => hasContent(area.id, lessons))
     .map((area) => ({ params: { area: area.id }, props: { area } }));
 }
 
@@ -38,6 +39,24 @@ const items = [
   </header>
 
   <div class="container narrow block">
+    {area.id === 'classroom-games' && (
+      <ul class="cards game-cards">
+        {games.map((game) => (
+          <li class="card card-active">
+            <h2 lang={game.lang}>{game.title}</h2>
+            <p>{game.summary}</p>
+            {game.path ? (
+              <a class="card-link" href={url(game.path)}>Jogar <span aria-hidden="true">→</span></a>
+            ) : (
+              <a class="card-link" href={game.href} target="_blank" rel="noopener">Jogar em nova aba <span aria-hidden="true">↗</span></a>
+            )}
+          </li>
+        ))}
+      </ul>
+    )}
+    {area.id === 'gramatica' && (
+      <p class="notice">Não sabe por onde começar? <a href={url('level-test/')}>Faça o teste de nível</a> de gramática, do A1 ao C1 ou acima.</p>
+    )}
     <ol class="path">
       {items.map((item) => (
         <li class:list={{ available: item.lesson }}>

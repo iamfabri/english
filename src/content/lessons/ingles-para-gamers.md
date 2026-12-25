@@ -47,7 +47,7 @@ exercises:
   - type: gap
     question: "Complete com a forma correta de save: My game ___ at every checkpoint."
     answers: [saves]
-    explanation: My game equivale a it. No Simple Present, com he, she e it, o verbo recebe -s.
+    explanation: My game equivale a it. No Present Simple, com he, she e it, o verbo recebe -s.
   - type: gap
     question: "Complete com a forma correta de explore: I ___ the city every night."
     answers: [explore]
@@ -63,7 +63,7 @@ exercises:
   - type: gap
     question: "Corrija e escreva a frase completa: “My game save automatically.”"
     answers: ["My game saves automatically"]
-    explanation: My game equivale a it, então o verbo recebe -s no Simple Present. O certo é saves.
+    explanation: My game equivale a it, então o verbo recebe -s no Present Simple. O certo é saves.
   - type: gap
     question: "Corrija e escreva a frase completa: “It is a good travel.”"
     answers: ["It is a good trip", "It's a good trip", "It is a good journey", "It's a good journey"]
@@ -77,7 +77,7 @@ exercises:
 
 ## Objetivo da aula
 
-Nível A2 (CEFR) recomendado: é um aprofundamento temático para quem já viu o <i lang="en">verb to be</i>, o <i lang="en">Simple Present</i> e o vocabulário básico de cumprimentos. Se você está começando do zero, comece pela aula de cumprimentos e apresentações, nas aulas relacionadas. Ao final, você vai conseguir:
+Nível A2 (CEFR) recomendado: é um aprofundamento temático para quem já viu o <i lang="en">verb to be</i>, o <i lang="en">Present Simple</i> e o vocabulário básico de cumprimentos. Se você está começando do zero, comece pela aula de cumprimentos e apresentações, nas aulas relacionadas. Ao final, você vai conseguir:
 
 - reconhecer e usar cerca de 25 palavras e expressões de jogos de mundo aberto;
 - entender como o sentido muda conforme o contexto (<i lang="en">save</i>, <i lang="en">level</i>, <i lang="en">character</i>);
@@ -224,7 +224,7 @@ Mia e Theo, dois amigos, exploram uma cidade em um jogo de mundo aberto:
 - Errado: <i lang="en">I am explore the city.</i>
 - Certo: <i lang="en">I explore the city.</i> (Eu exploro a cidade.)
 
-Na afirmativa do Simple Present, não colocamos <i lang="en">am</i>, <i lang="en">is</i> ou <i lang="en">are</i> antes do verbo principal. Veja a aula de Simple Present nas aulas relacionadas, no fim da página.
+Na afirmativa do Present Simple, não colocamos <i lang="en">am</i>, <i lang="en">is</i> ou <i lang="en">are</i> antes do verbo principal. Veja a aula de Present Simple nas aulas relacionadas, no fim da página.
 
 ### Esquecer o -s com it, he e she
 
@@ -269,7 +269,7 @@ Na pronúncia, o americano geral pronuncia o “r” final de <i lang="en-US">ch
 
 ## Desafio de aplicação
 
-Escolha um jogo de mundo aberto que você conhece, ou invente um. Escreva **cinco frases em inglês** sobre ele, uma para cada situação da aula: explorar, mapa, objetivo, progresso e personagem. Use o Simple Present.
+Escolha um jogo de mundo aberto que você conhece, ou invente um. Escreva **cinco frases em inglês** sobre ele, uma para cada situação da aula: explorar, mapa, objetivo, progresso e personagem. Use o Present Simple.
 
 Antes de terminar, confira:
 
@@ -296,5 +296,5 @@ Antes de terminar, confira:
 - **Progresso:** <i lang="en">save</i>, <i lang="en">checkpoint</i>, <i lang="en">level up</i>, <i lang="en">inventory</i>.
 - **Personagens:** <i lang="en">character</i>, <i lang="en">NPC</i>, <i lang="en">player</i>, <i lang="en">dialogue</i>.
 - Palavras como <i lang="en">save</i>, <i lang="en">level</i> e <i lang="en">character</i> mudam de sentido conforme o contexto.
-- Com <i lang="en">it</i>, <i lang="en">he</i> e <i lang="en">she</i>, o verbo no Simple Present recebe **-s** (<i lang="en">saves</i>), **-es** (<i lang="en">reaches</i>, <i lang="en">goes</i>, <i lang="en">buzzes</i>) ou **-ies** (<i lang="en">carries</i>), e <i lang="en">have</i> vira **has**.
+- Com <i lang="en">it</i>, <i lang="en">he</i> e <i lang="en">she</i>, o verbo no Present Simple recebe **-s** (<i lang="en">saves</i>), **-es** (<i lang="en">reaches</i>, <i lang="en">goes</i>, <i lang="en">buzzes</i>) ou **-ies** (<i lang="en">carries</i>), e <i lang="en">have</i> vira **has**.
 - <i lang="en">Checkpoint</i> costuma ser o ponto de recomeço; se ele salva ou não, depende do jogo.

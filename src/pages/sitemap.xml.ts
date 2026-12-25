@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { areas } from '../lib/areas';
+import { areas, hasContent } from '../lib/areas';
+import { games } from '../lib/games/catalog';
 import { getPublishedLessons } from '../lib/lessons';
 import { url } from '../lib/url';
 
@@ -19,9 +20,11 @@ export const GET: APIRoute = async ({ site }) => {
   const paths = [
     url(),
     ...areas
-      .filter((area) => area.id === 'gramatica' || lessons.some((lesson) => lesson.data.area === area.id))
+      .filter((area) => hasContent(area.id, lessons))
       .map((area) => url(`${area.id}/`)),
+    ...games.flatMap((game) => (game.path ? [url(game.path)] : [])),
     ...lessons.map((lesson) => url(`aulas/${lesson.id}/`)),
+    url('level-test/'),
     url('sobre/'),
     url('privacidade/'),
   ];
