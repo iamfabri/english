@@ -5,6 +5,7 @@ description: Use o Simple Present para falar de rotinas, hábitos e fatos, com o
 level: A1
 order: 2
 minutes: 25
+related: [rotina-diaria]
 exercises:
   - type: choice
     question: "Complete: She ___ to school by bus."
@@ -186,10 +187,14 @@ Com o verbo to be: <i lang="en">He is always late.</i> (Ele está sempre atrasad
 - Errado: <i lang="en">She work in a bank.</i>
 - Certo: <i lang="en">She works in a bank.</i> (Ela trabalha em um banco.)
 
+Na afirmativa, com <i lang="en">he, she</i> e <i lang="en">it</i>, o verbo recebe -s.
+
 ### Pôr o -s também depois de does
 
 - Errado: <i lang="en">Does he works here?</i>
 - Certo: <i lang="en">Does he work here?</i> (Ele trabalha aqui?)
+
+O <i lang="en">does</i> já leva a marca da terceira pessoa, então o verbo principal fica na forma base.
 
 ### Usar do na negativa com o verbo to be
 
@@ -210,10 +215,14 @@ No Simple Present, para dizer que alguém trabalha, usamos <i lang="en">She work
 - Errado: <i lang="en">He haves a car.</i>
 - Certo: <i lang="en">He has a car.</i> (Ele tem um carro.)
 
+<i lang="en">Have</i> é irregular: com <i lang="en">he, she</i> e <i lang="en">it</i>, a forma é <i lang="en">has</i>.
+
 ### Esquecer o sujeito na pergunta
 
 - Errado: <i lang="en">Do work here?</i>
 - Certo: <i lang="en">Do you work here?</i> (Você trabalha aqui?)
+
+A pergunta também precisa de sujeito, que vem entre o <i lang="en">do</i> e o verbo.
 
 ## Britânico e americano
 

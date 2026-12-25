@@ -214,20 +214,28 @@ Ana e Leo se encontram pela primeira vez em um curso:
 - Errado: <i lang="en">I is Ana.</i> ou <i lang="en">I are Ana.</i>
 - Certo: <i lang="en">I am Ana.</i> ou <i lang="en">I'm Ana.</i>
 
+Cada pronome pede a sua forma do verbo <i lang="en">to be</i>, e a de <i lang="en">I</i> é <i lang="en">am</i>.
+
 ### Trocar a ordem da pergunta
 
 - Errado: <i lang="en">Where you are from?</i>
 - Certo: <i lang="en">Where are you from?</i> (De onde você é?)
+
+Na pergunta com <i lang="en">to be</i>, o verbo passa para antes do sujeito: <i lang="en">are you</i>, e não <i lang="en">you are</i>.
 
 ### Dizer Good night como cumprimento
 
 - Errado: <i lang="en">Good night, nice to meet you.</i> (ao chegar a um lugar à noite)
 - Certo: <i lang="en">Good evening. Nice to meet you.</i>
 
+<i lang="en">Good night</i> é para quem vai embora ou vai dormir; quem está chegando à noite diz <i lang="en">Good evening</i>.
+
 ### Esquecer o from
 
 - Errado: <i lang="en">I'm Brazil.</i> (isso diz que você “é” o Brasil)
 - Certo: <i lang="en">I'm from Brazil.</i> (Eu sou do Brasil.)
+
+Sem <i lang="en">from</i>, a frase diz o que você é, e não de onde você é.
 
 ## Britânico e americano
 

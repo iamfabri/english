@@ -245,6 +245,8 @@ Com <i lang="en">it</i>, <i lang="en">he</i> e <i lang="en">she</i>, o verbo mud
 - Errado: <i lang="en">It is a good travel.</i>
 - Certo: <i lang="en">It is a good trip.</i> (É uma boa viagem.)
 
+<i lang="en">Travel</i> é o ato de viajar em geral e não se conta, por isso não leva <i lang="en">a</i>. Para uma viagem específica, use <i lang="en">trip</i>.
+
 ### Trocar save por safe
 
 - Errado: <i lang="en">Safe the game.</i>

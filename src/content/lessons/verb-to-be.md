@@ -182,6 +182,8 @@ Duas pessoas se conhecem no primeiro dia de aula:
 - Errado: <i lang="en">She very smart.</i>
 - Certo: <i lang="en">She is very smart.</i> (Ela é muito inteligente.)
 
+O adjetivo sozinho não completa a frase: o verbo <i lang="en">to be</i> é que liga a pessoa à qualidade.
+
 ### Esquecer o sujeito
 
 Em português dizemos “É fácil”. Em inglês é preciso ter sujeito.
@@ -194,12 +196,16 @@ Em português dizemos “É fácil”. Em inglês é preciso ter sujeito.
 - Errado: <i lang="en">I have 20 years.</i>
 - Certo: <i lang="en">I am 20 years old.</i> (Eu tenho 20 anos.)
 
+O inglês trata idade, fome e frio como estados da pessoa, por isso usa <i lang="en">to be</i>.
+
 O mesmo vale para <i lang="en">I am hungry</i> (estou com fome) e <i lang="en">I am cold</i> (estou com frio).
 
 ### Usar do nas perguntas
 
 - Errado: <i lang="en">Do you are a student?</i>
 - Certo: <i lang="en">Are you a student?</i> (Você é estudante?)
+
+O verbo <i lang="en">to be</i> faz a pergunta sozinho, passando para antes do sujeito, sem <i lang="en">do</i>.
 
 ### Usar is com people
 
@@ -212,6 +218,8 @@ O mesmo vale para <i lang="en">I am hungry</i> (estou com fome) e <i lang="en">I
 
 - Errado: <i lang="en">Yes, I'm.</i>
 - Certo: <i lang="en">Yes, I am.</i> (Sim, estou. / Sim, sou.)
+
+Na resposta curta afirmativa, o <i lang="en">am</i> fica no fim da frase e, nessa posição, não se contrai.
 
 ## Britânico e americano
 
