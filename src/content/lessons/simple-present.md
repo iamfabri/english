@@ -8,27 +8,27 @@ minutes: 25
 exercises:
   - type: choice
     question: "Complete: She ___ to school by bus."
-    options: [go, goes, gos]
+    options: [go, gos, goes]
     answer: goes
     explanation: Com she, o verbo recebe -s ou -es. Go termina em o, então fica goes.
   - type: choice
     question: "Complete: My brother ___ football on Saturdays."
-    options: [play, plays, is play]
+    options: [plays, play, is play]
     answer: plays
     explanation: My brother equivale a he. Na afirmativa, o verbo recebe -s.
   - type: choice
     question: Como se diz “Eu não gosto de café”?
-    options: ["I don't like coffee.", "I no like coffee.", "I doesn't like coffee."]
+    options: ["I no like coffee.", "I don't like coffee.", "I doesn't like coffee."]
     answer: "I don't like coffee."
     explanation: Com I, a negativa usa do not (don't) antes do verbo na forma base.
   - type: choice
     question: Qual pergunta está correta?
-    options: ["Does she works here?", "Does she work here?", "Do she work here?"]
+    options: ["Does she work here?", "Does she works here?", "Do she work here?"]
     answer: "Does she work here?"
     explanation: Com does, o verbo volta para a forma base, sem -s.
   - type: choice
     question: "Responda que não: Do they live near here?"
-    options: ["No, they don't.", "No, they doesn't.", "No, they not."]
+    options: ["No, they doesn't.", "No, they don't.", "No, they not."]
     answer: "No, they don't."
     explanation: A resposta curta repete o auxiliar. Com they, usamos don't.
   - type: gap
@@ -58,7 +58,7 @@ exercises:
     explanation: Para dizer o que alguém é, usamos o verb to be, sem do nem does. Com she, a forma é is.
   - type: choice
     question: "Complete a pergunta sobre o sujeito: Who ___ English here?"
-    options: [speak, speaks, does speak]
+    options: [speak, does speaks, speaks]
     answer: speaks
     explanation: Em perguntas com Who sobre o sujeito, não usamos do. O verbo recebe -s, como com he.
 ---

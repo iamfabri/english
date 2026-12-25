@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const astro = join(root, 'node_modules', 'astro', 'bin', 'astro.mjs');
 const outRoot = join(root, '.astro', 'test-dist');
-const upcoming = ['Present Continuous', 'Simple Past', 'Classroom Games', 'Reading'];
+const upcoming = ['Classroom Games', 'Reading'];
 
 after(() => rmSync(outRoot, { recursive: true, force: true }));
 
@@ -30,7 +30,7 @@ for (const base of ['/', '/fabri-english/']) {
     const read = (file: string) => readFileSync(join(outDir, file), 'utf8');
 
     test('generates the expected pages', () => {
-      for (const file of ['index.html', '404.html', 'gramatica/index.html', 'aulas/verb-to-be/index.html', 'aulas/ingles-para-gamers/index.html', 'aulas/cumprimentos-e-apresentacoes/index.html', 'vocabulario/index.html', 'sobre/index.html', 'contato/index.html', 'privacidade/index.html']) {
+      for (const file of ['index.html', '404.html', 'gramatica/index.html', 'aulas/verb-to-be/index.html', 'aulas/present-continuous/index.html', 'aulas/simple-past/index.html', 'aulas/ingles-para-gamers/index.html', 'aulas/cumprimentos-e-apresentacoes/index.html', 'vocabulario/index.html', 'sobre/index.html', 'contato/index.html', 'privacidade/index.html']) {
         assert.ok(existsSync(join(outDir, file)), `missing ${file}`);
       }
     });
@@ -66,13 +66,11 @@ for (const base of ['/', '/fabri-english/']) {
       const header = read('index.html').match(/<header class="site-header"[\s\S]*?<\/header>/)![0];
       assert.ok(!header.includes('Em breve'));
 
-      for (const page of ['index.html', 'gramatica/index.html']) {
-        const html = read(page);
-        const links = [...html.matchAll(/<a\s[^>]*>([\s\S]*?)<\/a>/g)].map((match) => match[1]);
-        for (const topic of upcoming.filter((name) => page === 'index.html' || name.startsWith('Simple') || name.startsWith('Present'))) {
-          assert.ok(html.includes(topic), `${page}: missing ${topic}`);
-          assert.ok(!links.some((label) => label.includes(topic)), `${topic} should not be a link`);
-        }
+      const html = read('index.html');
+      const links = [...html.matchAll(/<a\s[^>]*>([\s\S]*?)<\/a>/g)].map((match) => match[1]);
+      for (const topic of upcoming) {
+        assert.ok(html.includes(topic), `index.html: missing ${topic}`);
+        assert.ok(!links.some((label) => label.includes(topic)), `${topic} should not be a link`);
       }
     });
 
@@ -80,7 +78,7 @@ for (const base of ['/', '/fabri-english/']) {
       const xml = read('sitemap.xml');
       const origin = base === '/' ? 'https://example.com/' : 'https://example.com/fabri-english/';
       const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-      for (const path of ['', 'gramatica/', 'vocabulario/', 'aulas/verb-to-be/', 'aulas/simple-present/', 'aulas/ingles-para-gamers/', 'aulas/cumprimentos-e-apresentacoes/', 'sobre/', 'privacidade/']) {
+      for (const path of ['', 'gramatica/', 'vocabulario/', 'aulas/verb-to-be/', 'aulas/simple-present/', 'aulas/present-continuous/', 'aulas/simple-past/', 'aulas/ingles-para-gamers/', 'aulas/cumprimentos-e-apresentacoes/', 'sobre/', 'privacidade/']) {
         assert.ok(locs.includes(origin + path), `sitemap: missing ${origin + path}`);
       }
       assert.ok(locs.every((loc) => loc.startsWith(origin) && existsSync(join(outDir, loc.slice(origin.length), 'index.html'))), 'sitemap: every address is a built page');
@@ -135,11 +133,41 @@ for (const base of ['/', '/fabri-english/']) {
       assert.equal(lesson.match(/<fieldset/g)?.length, 12);
     });
 
+    test('choice answers do not sit in a predictable position', () => {
+      const decode = (text: string) =>
+        text.replace(/&(quot|#34|#39|lt|gt|amp);/g, (_, name: string) => ({ quot: '"', '#34': '"', '#39': "'", lt: '<', gt: '>', amp: '&' })[name]!);
+      const failures: string[] = [];
+
+      for (const page of pages.filter((file) => /^aulas[\\/]/.test(file))) {
+        const positions: number[] = [];
+        let width = 0;
+        for (const [, answers, body] of read(page).matchAll(/<fieldset[^>]*data-answers="([^"]*)"[^>]*>([\s\S]*?)<\/fieldset>/g)) {
+          const options = [...body.matchAll(/type="radio"[^>]*value="([^"]*)"/g)].map((match) => decode(match[1]));
+          if (options.length === 0) continue; // gap question
+          const position = options.indexOf(JSON.parse(decode(answers))[0]) + 1;
+          assert.ok(position > 0, `${page}: right answer not found among the options`);
+          positions.push(position);
+          width = Math.max(width, options.length);
+        }
+        if (positions.length < 3) continue;
+
+        // 3 to 5 questions: not all in one position. 6 or more: every position used, none above 60%.
+        const counts = Array.from({ length: width }, (_, index) => positions.filter((position) => position === index + 1).length);
+        const balanced = positions.length < 6
+          ? new Set(positions).size > 1
+          : counts.every((count) => count > 0 && count / positions.length <= 0.6);
+        if (!balanced) failures.push(`${page.split(/[\\/]/)[1]}: right answers at positions ${positions.join(',')}`);
+      }
+
+      assert.deepEqual(failures, []);
+    });
+
     test('lessons have a specific title, one breadcrumb trail and a CEFR objective', () => {
-      for (const slug of ['verb-to-be', 'simple-present']) {
+      const levels = { 'verb-to-be': 'A1', 'simple-present': 'A1', 'present-continuous': 'A1', 'simple-past': 'A2' };
+      for (const [slug, level] of Object.entries(levels)) {
         const html = read(`aulas/${slug}/index.html`);
-        assert.match(html, /<title>[^<]*\(aula A1\) \| Teacher Fabri<\/title>/);
-        assert.match(html, /Nível A1 \(CEFR\)/);
+        assert.match(html, new RegExp(`<title>[^<]*\\(aula ${level}\\) \\| Teacher Fabri</title>`));
+        assert.match(html, new RegExp(`Nível ${level} \\(CEFR\\)`));
         const data = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) => JSON.parse(match[1]));
         assert.equal(data.length, 1, `${slug}: structured data blocks`);
         assert.equal(data[0]['@type'], 'BreadcrumbList');

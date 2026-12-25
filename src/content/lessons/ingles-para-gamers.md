@@ -11,7 +11,7 @@ related: [cumprimentos-e-apresentacoes, verb-to-be, simple-present]
 exercises:
   - type: choice
     question: Você quer salvar o seu progresso no jogo. Qual frase usar?
-    options: ["Save the game.", "Safe the game.", "Salve the game."]
+    options: ["Safe the game.", "Save the game.", "Salve the game."]
     answer: "Save the game."
     explanation: Save é o verbo salvar. Safe é um adjetivo e significa seguro.
   - type: choice
@@ -21,7 +21,7 @@ exercises:
     explanation: O map mostra onde você está. Quest é missão e level é nível.
   - type: choice
     question: "Você precisa ganhar experiência e subir de nível. Complete: I need to ___ before the final boss."
-    options: [level up, fast travel, equip]
+    options: [fast travel, equip, level up]
     answer: level up
     explanation: Level up é subir de nível. Fast travel é viajar rápido pelo mapa, e equip é equipar um item.
   - type: choice
@@ -31,17 +31,17 @@ exercises:
     explanation: Com money, save significa economizar. Com game, significa salvar. Com uma pessoa, pode significar resgatar.
   - type: choice
     question: "Em “The main character is brave”, a palavra character significa:"
-    options: [personagem, caractere de texto, caráter]
+    options: [caractere de texto, caráter, personagem]
     answer: personagem
     explanation: No contexto de um jogo ou de uma história, character é o personagem. Main character é o personagem principal.
   - type: choice
     question: Em muitos jogos, se você falha, volta a um ponto marcado do mapa em vez de recomeçar tudo. Como esse ponto se chama?
-    options: [checkpoint, inventory, landmark]
+    options: [inventory, checkpoint, landmark]
     answer: checkpoint
     explanation: Checkpoint é o ponto de controle, onde você costuma recomeçar depois de falhar. Em alguns jogos ele também salva o progresso, mas isso depende do jogo. Inventory são os itens que você carrega, e landmark é um ponto de referência.
   - type: choice
     question: Onde aparecem os itens que o seu personagem carrega?
-    options: [inventory, minimap, reward]
+    options: [minimap, inventory, reward]
     answer: inventory
     explanation: Inventory é o inventário. Minimap é o minimapa, e reward é a recompensa.
   - type: gap
@@ -70,7 +70,7 @@ exercises:
     explanation: Como substantivo, travel não leva artigo nem plural. Para uma viagem, usamos trip ou journey.
   - type: choice
     question: "Complete o diálogo. Mia: “Where is the next mission?” Theo: “Look at the ___. The waypoint is near the harbour.”"
-    options: [map, character, level]
+    options: [character, level, map]
     answer: map
     explanation: Para ver onde fica o waypoint, olhamos o map. Os outros termos não mostram lugares.
 ---

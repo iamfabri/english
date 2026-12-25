@@ -12,7 +12,7 @@ next: verb-to-be
 exercises:
   - type: choice
     question: Qual cumprimento usamos às 8 da manhã?
-    options: ["Good morning.", "Good night.", "Good evening."]
+    options: ["Good night.", "Good evening.", "Good morning."]
     answer: "Good morning."
     explanation: Good morning é o cumprimento da manhã. Good evening é para o fim da tarde e a noite, e Good night serve para se despedir à noite ou desejar boa noite antes de dormir, não para chegar.
   - type: choice
@@ -22,17 +22,17 @@ exercises:
     explanation: How are you? pergunta como você está. A resposta I'm fine, thanks significa estou bem, obrigado.
   - type: choice
     question: Qual frase pergunta o nome de alguém?
-    options: ["What's your name?", "Where are you from?", "How are you?"]
+    options: ["Where are you from?", "What's your name?", "How are you?"]
     answer: "What's your name?"
     explanation: What's your name? significa qual é o seu nome? As outras duas perguntam de onde você é e como você está.
   - type: choice
     question: Você acabou de conhecer alguém. O que você diz?
-    options: ["Nice to meet you.", "See you later.", "I'm fine."]
+    options: ["See you later.", "Nice to meet you.", "I'm fine."]
     answer: "Nice to meet you."
     explanation: Nice to meet you significa prazer em conhecer você. See you later é uma despedida.
   - type: choice
     question: "Qual é a forma completa de “I'm”?"
-    options: [I am, I is, I are]
+    options: [I is, I are, I am]
     answer: I am
     explanation: I'm é a forma curta de I am. Com I, o verbo to be é sempre am.
   - type: choice
@@ -42,7 +42,7 @@ exercises:
     explanation: What's é a forma curta de What is, porque name é uma coisa só (singular).
   - type: choice
     question: Qual despedida é natural entre amigos, quando você vai ver a pessoa mais tarde?
-    options: ["See you later.", "Nice to meet you.", "Good morning."]
+    options: ["Nice to meet you.", "See you later.", "Good morning."]
     answer: "See you later."
     explanation: See you later significa até mais tarde. Nice to meet you é para quando conhecemos alguém, e Good morning é um cumprimento.
   - type: gap
