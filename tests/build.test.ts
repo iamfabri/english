@@ -30,7 +30,7 @@ for (const base of ['/', '/fabri-english/']) {
     const read = (file: string) => readFileSync(join(outDir, file), 'utf8');
 
     test('generates the expected pages', () => {
-      for (const file of ['index.html', '404.html', 'gramatica/index.html', 'aulas/verb-to-be/index.html', 'aulas/present-continuous/index.html', 'aulas/simple-past/index.html', 'aulas/ingles-para-gamers/index.html', 'aulas/cumprimentos-e-apresentacoes/index.html', 'aulas/numeros-e-idade/index.html', 'aulas/familia/index.html', 'aulas/rotina-diaria/index.html', 'aulas/mr-hills-bakery/index.html', 'aulas/video-call-from-the-park/index.html', 'aulas/anas-saturday/index.html', 'aulas/leos-lost-bag/index.html', 'vocabulario/index.html', 'reading/index.html', 'sobre/index.html', 'contato/index.html', 'privacidade/index.html']) {
+      for (const file of ['index.html', '404.html', 'gramatica/index.html', 'aulas/verb-to-be/index.html', 'aulas/present-continuous/index.html', 'aulas/simple-past/index.html', 'aulas/ingles-para-gamers/index.html', 'aulas/cumprimentos-e-apresentacoes/index.html', 'aulas/numeros-e-idade/index.html', 'aulas/familia/index.html', 'aulas/rotina-diaria/index.html', 'aulas/casa-e-objetos/index.html', 'aulas/comida-e-bebidas/index.html', 'aulas/cores-e-roupas/index.html', 'aulas/mr-hills-bakery/index.html', 'aulas/video-call-from-the-park/index.html', 'aulas/anas-saturday/index.html', 'aulas/leos-lost-bag/index.html', 'vocabulario/index.html', 'reading/index.html', 'sobre/index.html', 'contato/index.html', 'privacidade/index.html']) {
         assert.ok(existsSync(join(outDir, file)), `missing ${file}`);
       }
     });
@@ -78,7 +78,7 @@ for (const base of ['/', '/fabri-english/']) {
       const xml = read('sitemap.xml');
       const origin = base === '/' ? 'https://example.com/' : 'https://example.com/fabri-english/';
       const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-      for (const path of ['', 'gramatica/', 'vocabulario/', 'aulas/verb-to-be/', 'aulas/simple-present/', 'aulas/present-continuous/', 'aulas/simple-past/', 'aulas/ingles-para-gamers/', 'aulas/cumprimentos-e-apresentacoes/', 'aulas/numeros-e-idade/', 'aulas/familia/', 'aulas/rotina-diaria/', 'reading/', 'aulas/mr-hills-bakery/', 'aulas/video-call-from-the-park/', 'aulas/anas-saturday/', 'aulas/leos-lost-bag/', 'sobre/', 'privacidade/']) {
+      for (const path of ['', 'gramatica/', 'vocabulario/', 'aulas/verb-to-be/', 'aulas/simple-present/', 'aulas/present-continuous/', 'aulas/simple-past/', 'aulas/ingles-para-gamers/', 'aulas/cumprimentos-e-apresentacoes/', 'aulas/numeros-e-idade/', 'aulas/familia/', 'aulas/rotina-diaria/', 'aulas/casa-e-objetos/', 'aulas/comida-e-bebidas/', 'aulas/cores-e-roupas/', 'reading/', 'aulas/mr-hills-bakery/', 'aulas/video-call-from-the-park/', 'aulas/anas-saturday/', 'aulas/leos-lost-bag/', 'sobre/', 'privacidade/']) {
         assert.ok(locs.includes(origin + path), `sitemap: missing ${origin + path}`);
       }
       assert.ok(locs.every((loc) => loc.startsWith(origin) && existsSync(join(outDir, loc.slice(origin.length), 'index.html'))), 'sitemap: every address is a built page');
@@ -114,11 +114,10 @@ for (const base of ['/', '/fabri-english/']) {
       assert.ok(!nextLink.includes('ingles-para-gamers'));
       assert.ok(read('aulas/ingles-para-gamers/index.html').match(/<p class="next-step">[\s\S]*?<\/p>/)![0].includes(`href="${base}vocabulario/"`), 'last vocabulary lesson goes back to the area');
       const area = read('vocabulario/index.html');
-      const order = ['cumprimentos-e-apresentacoes', 'numeros-e-idade', 'familia', 'rotina-diaria', 'ingles-para-gamers'].map((slug) => area.indexOf(`aulas/${slug}/`));
+      const order = ['cumprimentos-e-apresentacoes', 'numeros-e-idade', 'familia', 'rotina-diaria', 'casa-e-objetos', 'comida-e-bebidas', 'cores-e-roupas', 'ingles-para-gamers'].map((slug) => area.indexOf(`aulas/${slug}/`));
       assert.ok(order[0] > 0 && order[0] < order[1], 'A1 lesson comes before the A2 deep dive');
-      for (const planned of ['Casa, objetos', 'Comida e bebidas', 'Cores, roupas']) assert.ok(area.includes(planned), planned);
-      assert.ok(area.includes('Em breve'), 'planned A1 lessons are marked');
-      assert.ok(!area.includes('aulas/comida-e-bebidas/'), 'no link to a lesson that does not exist yet');
+      assert.ok(order.every((position, index) => position > (order[index - 1] ?? 0)), 'the A1 lessons follow the path order');
+      assert.ok(!area.includes('Em breve'), 'every lesson in the vocabulary path is published');
     });
 
     test('has no empty area pages', () => {

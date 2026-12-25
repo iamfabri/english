@@ -8,7 +8,7 @@ level: A1
 order: 4
 minutes: 25
 related: [simple-present, cumprimentos-e-apresentacoes]
-next: simple-present
+next: casa-e-objetos
 exercises:
   - type: choice
     question: Qual expressão significa “acordar”?
