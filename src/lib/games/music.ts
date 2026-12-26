@@ -83,29 +83,31 @@ export function createSoundtrack() {
     }
   }
 
-  /** The classic wrong-answer buzzer: one long, rough note that sags at the end. */
-  function buzz(audio: AudioContext) {
-    const at = audio.currentTime;
-    const length = 0.7;
-    const filter = audio.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 1400;
-    const gain = audio.createGain();
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.16, at + 0.02);
-    gain.gain.setValueAtTime(0.16, at + length - 0.12);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-    filter.connect(gain).connect(audio.destination);
-    // Two slightly different pitches beat against each other, which is what makes it rough.
-    for (const [type, pitch] of [['sawtooth', 147], ['square', 153]] as const) {
-      const oscillator = audio.createOscillator();
-      oscillator.type = type;
-      oscillator.frequency.setValueAtTime(pitch, at);
-      oscillator.frequency.setValueAtTime(pitch, at + 0.45);
-      oscillator.frequency.exponentialRampToValueAtTime(pitch * 0.62, at + length);
-      oscillator.connect(filter);
-      oscillator.start(at);
-      oscillator.stop(at + length + 0.05);
+  /** A wrong answer: two soft notes, the second lower and longer, like a spoken "nuh-uh". */
+  function wrong(audio: AudioContext) {
+    // Start, length and pitch of each note.
+    for (const [start, length, pitch] of [[0, 0.135, 220], [0.165, 0.3, 174.6]]) {
+      const at = audio.currentTime + start;
+      const filter = audio.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 1600;
+      const gain = audio.createGain();
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(0.3, at + 0.008);
+      gain.gain.setValueAtTime(0.3, at + length * 0.7);
+      gain.gain.linearRampToValueAtTime(0, at + length);
+      filter.connect(gain).connect(audio.destination);
+      // A round triangle wave, with a little edge and a quiet octave so phones can be heard.
+      for (const [type, ratio, level] of [['triangle', 1, 0.7], ['square', 1, 0.21], ['sawtooth', 1.012, 0.15], ['sine', 2, 0.1]] as const) {
+        const oscillator = audio.createOscillator();
+        const mix = audio.createGain();
+        oscillator.type = type;
+        oscillator.frequency.value = pitch * ratio;
+        mix.gain.value = level;
+        oscillator.connect(mix).connect(filter);
+        oscillator.start(at);
+        oscillator.stop(at + length + 0.02);
+      }
     }
   }
 
@@ -143,7 +145,7 @@ export function createSoundtrack() {
     point: () => cue([659.3, 880, 1318.5]),
     miss: () => {
       const audio = muted ? undefined : ready();
-      if (audio) buzz(audio);
+      if (audio) wrong(audio);
     },
     win: () => cue([523.3, 659.3, 784, 1046.5, 784, 1046.5]),
     timeUp: () => cue([440, 329.6, 220]),
