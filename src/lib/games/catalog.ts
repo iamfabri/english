@@ -20,14 +20,14 @@ export const games: Game[] = [
     id: 'hot-seat',
     title: 'Hot Seat',
     lang: 'en',
-    summary: 'Um aluno, de costas para o telão, adivinha a palavra pelas dicas da equipe, contra o relógio.',
+    summary: 'Adivinhe a palavra contra o relógio: em equipes, pelas dicas dos colegas; sozinho, pela tradução e pela primeira letra.',
     path: 'classroom-games/hot-seat/',
   },
   {
     id: 'unscramble',
     title: 'Palavra embaralhada',
     lang: 'pt-BR',
-    summary: 'As equipes colocam as letras em ordem e montam a palavra em inglês, com a tradução como pista.',
+    summary: 'Coloque as letras em ordem e monte a palavra em inglês, com a tradução como pista. Sozinho ou em equipes.',
     path: 'classroom-games/unscramble/',
   },
   {

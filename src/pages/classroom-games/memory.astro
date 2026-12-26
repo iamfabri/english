@@ -63,7 +63,7 @@ const description = 'Jogo da memória em inglês, sozinho ou em equipes: junte a
   import { createSoundtrack } from '../../lib/games/music';
   import { MIN_PICTURES, picturePairs } from '../../lib/games/pictures';
   import { winners } from '../../lib/games/shared';
-  import { enableFullscreen, enableMusic, finalResult, pairsFor, playerName, renderScores } from '../../lib/games/ui';
+  import { enableFullscreen, enableMusic, finalResult, fitText, pairsFor, playerName, renderScores } from '../../lib/games/ui';
 
   /** How long two different cards stay up before they turn back. */
   const LOOK_TIME = 2500;
@@ -94,7 +94,8 @@ const description = 'Jogo da memória em inglês, sozinho ou em equipes: junte a
       const matched = state.matched.includes(index);
       const faceUp = matched || state.open.includes(index);
       button.dataset.face = matched ? 'matched' : faceUp ? 'up' : 'down';
-      button.textContent = faceUp ? card.text : String(index + 1);
+      const label = button.firstElementChild as HTMLElement;
+      label.textContent = faceUp ? card.text : String(index + 1);
       button.lang = faceUp ? card.lang : 'pt-BR';
       button.classList.toggle('picture', pictures && faceUp && card.lang === 'pt-BR');
       button.classList.toggle('miss', missed && state.open.includes(index));
@@ -102,6 +103,11 @@ const description = 'Jogo da memória em inglês, sozinho ou em equipes: junte a
       button.setAttribute('aria-disabled', String(faceUp));
     });
     renderScores(scores, state.scores, isOver(state) ? null : state.team);
+    fitCards();
+  }
+
+  function fitCards() {
+    for (const button of buttons()) fitText(button.firstElementChild as HTMLElement);
   }
 
   function finishText() {
@@ -163,6 +169,10 @@ const description = 'Jogo da memória em inglês, sozinho ou em equipes: junte a
   }
 
   mode.addEventListener('change', offerThemes);
+  // Turning the phone or entering full screen changes the size of the cards.
+  new ResizeObserver(() => {
+    if (!board.hidden) fitCards();
+  }).observe(list);
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -182,6 +192,9 @@ const description = 'Jogo da memória em inglês, sozinho ou em equipes: junte a
         button.type = 'button';
         button.className = 'memory-card';
         button.addEventListener('click', () => pick(index));
+        const label = document.createElement('span');
+        label.className = 'card-text';
+        button.append(label);
         item.append(button);
         return item;
       }),
@@ -194,7 +207,9 @@ const description = 'Jogo da memória em inglês, sozinho ou em equipes: junte a
     board.hidden = false;
     game.classList.add('playing');
     game.scrollIntoView();
-    status.textContent = state.scores.length === 1 ? 'Escolha uma carta.' : `Vez da ${who()}.`;
+    const dealt = deck.length / 2;
+    const short = dealt < Number(choice.get('pairs')) ? `Este tema dá só ${dealt} pares. ` : '';
+    status.textContent = short + (state.scores.length === 1 ? 'Escolha uma carta.' : `Vez da ${who()}.`);
     render();
     buttons()[0].focus({ preventScroll: true });
   });

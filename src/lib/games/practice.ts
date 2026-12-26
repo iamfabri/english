@@ -1,5 +1,5 @@
 /** Solo practice: a short round of mixed questions. A missed question comes back once, at the end. */
-import { shuffle } from './shared.ts';
+import { plain, shuffle } from './shared.ts';
 import { isSpellable } from './unscramble.ts';
 import { overlaps, synonyms, type WordPair } from './vocabulary.ts';
 
@@ -58,9 +58,6 @@ export function buildQuestions(pairs: readonly WordPair[], count: number, canLis
       return { kind, pair, options: shuffle([pair[side], ...others], random) };
     });
 }
-
-/** Case, spacing, the kind of apostrophe and a final full stop are not mistakes. */
-const plain = (text: string) => text.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').replace(/[.!]$/, '');
 
 export const expected = ({ kind, pair }: Question) => (kind === 'meaning' ? pair.pt : pair.en);
 

@@ -83,6 +83,32 @@ export function createSoundtrack() {
     }
   }
 
+  /** The classic wrong-answer buzzer: one long, rough note that sags at the end. */
+  function buzz(audio: AudioContext) {
+    const at = audio.currentTime;
+    const length = 0.7;
+    const filter = audio.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1400;
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.16, at + 0.02);
+    gain.gain.setValueAtTime(0.16, at + length - 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    filter.connect(gain).connect(audio.destination);
+    // Two slightly different pitches beat against each other, which is what makes it rough.
+    for (const [type, pitch] of [['sawtooth', 147], ['square', 153]] as const) {
+      const oscillator = audio.createOscillator();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(pitch, at);
+      oscillator.frequency.setValueAtTime(pitch, at + 0.45);
+      oscillator.frequency.exponentialRampToValueAtTime(pitch * 0.62, at + length);
+      oscillator.connect(filter);
+      oscillator.start(at);
+      oscillator.stop(at + length + 0.05);
+    }
+  }
+
   function stop() {
     clearInterval(timer);
     timer = undefined;
@@ -103,7 +129,7 @@ export function createSoundtrack() {
     timer = window.setInterval(schedule, 30);
   }
 
-  /** A short figure: rising for a point, falling when something goes wrong or the time is up. */
+  /** A short figure: rising for a point or a win, falling when the time is up. */
   function cue(frequencies: number[], voice: Voice = 'blip') {
     const audio = muted ? undefined : ready();
     if (!audio) return;
@@ -115,7 +141,10 @@ export function createSoundtrack() {
     stop,
     hurry: () => void (urgent = true),
     point: () => cue([659.3, 880, 1318.5]),
-    miss: () => cue([146.8, 110], 'bass'),
+    miss: () => {
+      const audio = muted ? undefined : ready();
+      if (audio) buzz(audio);
+    },
     win: () => cue([523.3, 659.3, 784, 1046.5, 784, 1046.5]),
     timeUp: () => cue([440, 329.6, 220]),
     get playing() {

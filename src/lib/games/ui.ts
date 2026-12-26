@@ -8,6 +8,16 @@ export function pairsFor(themeId: string): WordPair[] {
   return themes.find((theme) => theme.id === themeId)?.pairs ?? [];
 }
 
+/**
+ * Shrinks the text until its longest word fits the box, so that no word is ever broken in two.
+ * The box must have `overflow-wrap: normal`.
+ */
+export function fitText(element: HTMLElement, minimum = 9) {
+  element.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(element).fontSize);
+  while (element.scrollWidth > element.clientWidth && size > minimum) element.style.fontSize = `${(size -= 1)}px`;
+}
+
 export const teamName = (team: number) => `Equipe ${team + 1}`;
 
 /** With one player there are no teams to name. */

@@ -7,7 +7,7 @@ import { url } from '../../lib/url';
 import '../../styles/games.css';
 
 const themes = await getVocabularyThemes();
-const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a palavra em inglês pelas dicas da equipe, com cronômetro e placar.';
+const description = 'Hot Seat: em equipes, um aluno de costas adivinha a palavra em inglês pelas dicas; sozinho, você digita a palavra contra o relógio.';
 ---
 
 <Layout section="classroom-games" title="Hot Seat" description={description}>
@@ -23,10 +23,11 @@ const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a
         "A equipe dá dicas em inglês, sem falar a palavra nem traduzir. Para “bedroom”: “You sleep in this room.”",
         "Acertou? Aperte “Acertou” e vem outra. Travou? Aperte “Pular”.",
         "Acabou o tempo, é a vez da outra equipe. Em turmas iniciantes, o professor pode liberar uma dica em português.",
+        "Vai jogar sozinho? Escolha “Sozinho”: o jogo mostra a tradução e a primeira letra, e você digita a palavra antes de o tempo acabar.",
       ]}
     />
 
-    <GameSetup themes={themes}>
+    <GameSetup themes={themes} solo>
       <label>
         Tempo por vez
         <select name="seconds">
@@ -35,7 +36,7 @@ const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a
           <option value="90">90 segundos</option>
         </select>
       </label>
-      <label class="game-check">
+      <label class="game-check" data-translation>
         <input type="checkbox" name="translation" />
         Mostrar a tradução
       </label>
@@ -49,12 +50,17 @@ const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a
         <p class="timer" role="timer" data-timer></p>
         <p class="hot-word" lang="en" data-word></p>
         <p class="hot-meaning" data-meaning></p>
-        <p class="hot-howto" data-howto>Quem vai adivinhar senta de costas. A equipe dá as dicas em inglês.</p>
+        <p class="hot-howto" data-howto></p>
+        <form class="hot-answer" data-answer autocomplete="off" hidden>
+          <input type="text" name="typed" lang="en" spellcheck="false" autocapitalize="off" aria-label="Sua resposta em inglês" />
+          <button type="submit">Conferir</button>
+        </form>
       </div>
 
       <div class="actions main-actions">
         <button type="button" data-start>▶ Mostrar a palavra</button>
         <button type="button" data-correct hidden>✓ Acertou! +1</button>
+        <button type="button" class="secondary" data-hint hidden>Dica</button>
         <button type="button" class="secondary" data-skip hidden>↷ Pular</button>
         <button type="button" data-next hidden>Próxima equipe →</button>
       </div>
@@ -71,10 +77,10 @@ const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a
 </Layout>
 
 <script>
-  import { correct, currentWord, hotSeatWords, newMatch, nextTeam, secondsLeft, skip, type HotSeatState } from '../../lib/games/hot-seat';
+  import { correct, currentWord, hasClue, hotSeatWords, isTypedRight, mask, newMatch, nextTeam, secondsLeft, skip, type HotSeatState } from '../../lib/games/hot-seat';
   import { createSoundtrack } from '../../lib/games/music';
   import { winners } from '../../lib/games/shared';
-  import { enableFullscreen, enableMusic, finalResult, pairsFor, renderScores, teamName } from '../../lib/games/ui';
+  import { enableFullscreen, enableMusic, finalResult, fitText, pairsFor, renderScores, teamName } from '../../lib/games/ui';
 
   const game = document.querySelector<HTMLElement>('[data-game]')!;
   const form = game.querySelector<HTMLFormElement>('[data-setup]')!;
@@ -87,27 +93,51 @@ const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a
   const word = part<HTMLElement>('word');
   const meaning = part<HTMLElement>('meaning');
   const howto = part<HTMLElement>('howto');
-  const [start, right, pass, next, finish] = ['start', 'correct', 'skip', 'next', 'finish'].map((name) => part(name));
+  const [start, right, clue, pass, next, finish] = ['start', 'correct', 'hint', 'skip', 'next', 'finish'].map((name) => part(name));
+  const answer = part<HTMLFormElement>('answer');
+  const typed = answer.querySelector('input')!;
+  const help = part<HTMLDialogElement>('rules');
 
   let state: HotSeatState;
   let seconds = 60;
   let showMeaning = false;
   let ticking: number | undefined;
+  let endsAt = 0;
+  /** Time left when the clock was stopped to read the rules. */
+  let pausedLeft: number | undefined;
+  /** Solo play: how many letters of the current word are showing. */
+  let shown = 1;
   const soundtrack = createSoundtrack();
 
   function show(visible: HTMLButtonElement[]) {
-    for (const button of [start, right, pass, next]) button.hidden = !visible.includes(button);
+    for (const button of [start, right, clue, pass, next]) button.hidden = !visible.includes(button);
   }
+
+  const solo = () => state.scores.length === 1;
+  const hits = (count: number) => (count === 1 ? '1 acerto' : `${count} acertos`);
 
   function showWord() {
     const { en, pt } = currentWord(state);
-    word.textContent = en;
-    meaning.textContent = showMeaning ? pt : '';
+    word.textContent = solo() ? mask(en, shown) : en;
+    word.classList.toggle('blanks', solo());
+    meaning.textContent = showMeaning || solo() ? pt : '';
+    fitText(word, 14);
+  }
+
+  /** Solo play: moves on to another word. */
+  function newWord(change: HotSeatState) {
+    state = change;
+    shown = 1;
+    typed.value = '';
+    showWord();
+    typed.focus({ preventScroll: true });
   }
 
   function stopClock() {
     clearInterval(ticking);
     ticking = undefined;
+    pausedLeft = undefined;
+    answer.hidden = true;
     soundtrack.stop();
   }
 
@@ -122,8 +152,13 @@ const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a
     clearStage();
     timer.textContent = `${seconds}s`;
     timer.classList.remove('urgent');
-    status.textContent = `Vez da ${teamName(state.team)}.`;
+    status.textContent = solo() ? 'Quando estiver pronto, comece.' : `Vez da ${teamName(state.team)}.`;
+    howto.textContent = solo()
+      ? 'Aparecem a tradução e a primeira letra. Digite a palavra em inglês.'
+      : 'Quem vai adivinhar senta de costas. A equipe dá as dicas em inglês.';
     howto.hidden = false;
+    start.textContent = solo() ? '▶ Começar' : '▶ Mostrar a palavra';
+    next.textContent = solo() ? 'Jogar outra rodada' : 'Próxima equipe →';
     renderScores(scores, state.scores, state.team);
     finish.hidden = false;
     show([start]);
@@ -133,19 +168,15 @@ const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a
   function endTurn() {
     stopClock();
     soundtrack.timeUp();
-    const points = state.turnPoints === 1 ? '1 acerto' : `${state.turnPoints} acertos`;
-    status.textContent = `Tempo! ${teamName(state.team)} fez ${points} nesta vez.`;
+    status.textContent = solo()
+      ? `Tempo! Você fez ${hits(state.turnPoints)}. A palavra era ${currentWord(state).en}.`
+      : `Tempo! ${teamName(state.team)} fez ${hits(state.turnPoints)} nesta vez.`;
     show([next]);
     next.focus();
   }
 
-  start.addEventListener('click', () => {
-    const endsAt = Date.now() + seconds * 1000;
-    status.textContent = `${teamName(state.team)} jogando.`;
-    howto.hidden = true;
-    showWord();
-    show([right, pass]);
-    right.focus();
+  function runClock(milliseconds: number) {
+    endsAt = Date.now() + milliseconds;
     soundtrack.start();
     ticking = window.setInterval(() => {
       const left = secondsLeft(endsAt, Date.now());
@@ -154,6 +185,58 @@ const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a
       else if (left <= 10) soundtrack.hurry();
       timer.classList.toggle('urgent', left <= 10);
     }, 200);
+  }
+
+  start.addEventListener('click', () => {
+    status.textContent = solo() ? 'Valendo!' : `${teamName(state.team)} jogando.`;
+    howto.hidden = true;
+    answer.hidden = !solo();
+    if (solo()) {
+      show([clue, pass]);
+      newWord(state);
+    } else {
+      showWord();
+      show([right, pass]);
+      right.focus();
+    }
+    runClock(seconds * 1000);
+  });
+
+  answer.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (ticking === undefined || !typed.value.trim()) return;
+    const pair = currentWord(state);
+    if (isTypedRight(pair, typed.value, state.deck)) {
+      status.textContent = `Isso! ${pair.en} = ${pair.pt}`;
+      soundtrack.point();
+      newWord(correct(state));
+      renderScores(scores, state.scores, state.team);
+    } else {
+      status.textContent = 'Ainda não. Tente de novo, peça uma dica ou pule.';
+      soundtrack.miss();
+      typed.select();
+    }
+  });
+
+  clue.addEventListener('click', () => {
+    // The last letter is always left to the player.
+    shown = Math.min(shown + 1, currentWord(state).en.replace(/[^a-z]/gi, '').length - 1);
+    showWord();
+    typed.focus({ preventScroll: true });
+  });
+
+  // Reading the rules stops the clock; closing them resumes it.
+  part('help').addEventListener('click', () => {
+    if (ticking === undefined) return;
+    clearInterval(ticking);
+    ticking = undefined;
+    pausedLeft = Math.max(0, endsAt - Date.now());
+    soundtrack.stop();
+  });
+  help.addEventListener('close', () => {
+    if (pausedLeft === undefined) return;
+    runClock(pausedLeft);
+    pausedLeft = undefined;
   });
 
   right.addEventListener('click', () => {
@@ -164,12 +247,17 @@ const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a
   });
 
   pass.addEventListener('click', () => {
-    state = skip(state);
-    showWord();
+    if (!solo()) {
+      state = skip(state);
+      showWord();
+      return;
+    }
+    status.textContent = `Era ${currentWord(state).en}.`;
+    newWord(skip(state));
   });
 
   next.addEventListener('click', () => {
-    state = nextTeam(state);
+    state = solo() ? newMatch(state.deck, 1) : nextTeam(state);
     waitForPlayer();
   });
 
@@ -177,7 +265,7 @@ const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a
     stopClock();
     clearStage();
     timer.textContent = '';
-    status.textContent = `Fim de jogo! ${finalResult(state.scores, winners(state.scores))}`;
+    status.textContent = solo() ? `Fim de jogo! Você fez ${hits(state.scores[0])}.` : `Fim de jogo! ${finalResult(state.scores, winners(state.scores))}`;
     renderScores(scores, state.scores, null);
     show([]);
     finish.hidden = true;
@@ -189,7 +277,9 @@ const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a
     const choice = new FormData(form);
     seconds = Number(choice.get('seconds'));
     showMeaning = choice.has('translation');
-    state = newMatch(hotSeatWords(pairsFor(String(choice.get('theme')))), Number(choice.get('teams')));
+    const teams = Number(choice.get('teams'));
+    const words = hotSeatWords(pairsFor(String(choice.get('theme'))));
+    state = newMatch(teams === 1 ? words.filter(hasClue) : words, teams);
     form.hidden = true;
     board.hidden = false;
     game.classList.add('playing');
@@ -204,6 +294,15 @@ const description = 'Hot Seat para a sala de aula: um aluno de costas adivinha a
     game.classList.remove('playing');
     form.querySelector('select')!.focus();
   });
+
+  // Solo play always shows the translation: it is the clue.
+  const players = form.querySelector<HTMLSelectElement>('[name="teams"]')!;
+  const offerTranslation = () => (part('translation').hidden = players.value === '1');
+  players.addEventListener('change', offerTranslation);
+  offerTranslation();
+  new ResizeObserver(() => {
+    if (word.textContent) fitText(word, 14);
+  }).observe(part('word').parentElement!);
 
   enableMusic(part('music'), soundtrack, () => ticking !== undefined);
   enableFullscreen(part('fullscreen'), game);

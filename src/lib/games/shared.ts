@@ -8,6 +8,9 @@ export function shuffle<T>(items: readonly T[], random: () => number = Math.rand
   return copy;
 }
 
+/** Case, spacing, the kind of apostrophe and a final full stop are not mistakes in a typed answer. */
+export const plain = (text: string) => text.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').replace(/[.!]$/, '');
+
 /** Indexes of the teams with the highest score; more than one means a tie. */
 export function winners(scores: readonly number[]): number[] {
   const best = Math.max(...scores);

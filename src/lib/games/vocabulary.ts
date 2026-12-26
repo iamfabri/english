@@ -87,6 +87,11 @@ export function overlaps(first: WordPair, second: WordPair): boolean {
   const [a, b] = [englishKey(first.en), englishKey(second.en)];
   if (a === b) return true;
   if ([...EQUIVALENT, ...CLOSE].some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return true;
+  return sharesMeaning(first, second);
+}
+
+/** True when the two translations have a meaning in common. */
+export function sharesMeaning(first: WordPair, second: WordPair): boolean {
   const other = meanings(second.pt);
   return meanings(first.pt).some((meaning) => other.includes(meaning));
 }

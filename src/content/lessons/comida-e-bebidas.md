@@ -122,7 +122,7 @@ Para dizer que quer comer ou beber: <i lang="en">I'm hungry.</i> (Estou com fome
 | <i lang="en">I like pizza.</i> | Gosto de pizza. |
 | <i lang="en">I don't like fish.</i> | Não gosto de peixe. |
 | <i lang="en">Do you like salad?</i> | Você gosta de salada? |
-| <i lang="en">Yes, I do. / No, I don't.</i> | Gosto. / Não gosto. |
+| <i lang="en">Yes, I do. / No, I don't.</i> | Sim, gosto. / Não, não gosto. |
 
 Com <i lang="en">he</i>, <i lang="en">she</i> e <i lang="en">it</i>: <i lang="en">He likes fruit.</i> (Ele gosta de fruta.)
 

@@ -20,7 +20,9 @@ export interface MemoryState {
 export function createDeck(pairs: readonly WordPair[], count: number, random?: () => number): Card[] {
   // Two entries that mean the same would make a correct match count as a miss.
   const chosen: WordPair[] = [];
-  for (const pair of shuffle(pairs, random)) {
+  // "banana" and "banana" would be two identical cards.
+  const different = pairs.filter(({ en, pt }) => en.toLowerCase() !== pt.toLowerCase());
+  for (const pair of shuffle(different, random)) {
     if (chosen.length === count) break;
     if (!chosen.some((other) => overlaps(other, pair))) chosen.push(pair);
   }

@@ -18,11 +18,17 @@
 .game-status { min-height: 1.7em; margin-block: 0 0.6rem; font-size: clamp(1.15rem, 2.4vw, 1.6rem); font-weight: 600; }
 
 .memory-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 1rem 0 0; padding: 0; list-style: none; }
-.memory-card { width: 100%; height: 100%; min-height: 6.5rem; padding: 0.4rem; border-radius: var(--radius); font-size: clamp(1.05rem, 2.6vw, 1.75rem); overflow-wrap: anywhere; }
-.memory-card[data-face="down"] { font-family: var(--display); font-size: clamp(1.8rem, 4vw, 2.8rem); }
+.memory-card { width: 100%; height: 100%; min-height: 6.5rem; padding: 0.4rem; border-radius: var(--radius); font-size: clamp(1.05rem, 2.6vw, 1.75rem); }
+.card-text { display: block; width: 100%; min-width: 0; overflow-wrap: normal; text-align: center; }
+/* On a phone every pixel of the card goes to the word. */
+@media (max-width: 30rem) {
+  .memory-cards { gap: 0.4rem; }
+  .memory-card { padding-inline: 0.15rem; }
+}
+.memory-card[data-face="down"] .card-text { font-family: var(--display); font-size: clamp(1.8rem, 4vw, 2.8rem); }
 .memory-card[data-face="up"], .memory-card[data-face="up"]:hover { background: var(--surface); color: var(--text); }
 .memory-card[data-face="matched"], .memory-card[data-face="matched"]:hover { background: var(--tint); border-style: dashed; color: var(--green-dark); cursor: default; }
-.memory-card.picture { font-size: clamp(2.4rem, 7vw, 4.5rem); line-height: 1.1; }
+.memory-card.picture .card-text { font-size: clamp(2.4rem, 7vw, 4.5rem); line-height: 1.1; }
 .memory-card[data-face="up"] { animation: card-turn 0.22s ease-out; }
 .memory-card[data-face="matched"] { animation: card-pop 0.45s ease-out; }
 .memory-card.miss, .memory-card.miss:hover { border: 3px solid var(--error, #b3261e); animation: card-turn 0.22s ease-out, card-shake 0.35s 0.22s; }
@@ -32,11 +38,14 @@
 @keyframes card-shake { 25% { transform: translateX(-0.35rem); } 75% { transform: translateX(0.35rem); } }
 @media (prefers-reduced-motion: reduce) { .memory-card, .scores strong { animation: none !important; } }
 
-.stage { display: grid; place-items: center; gap: 0.5rem; min-height: 16rem; margin-bottom: 1rem; padding: 1.5rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); text-align: center; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 0.5rem; min-height: 16rem; margin-bottom: 1rem; padding: 1.5rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); text-align: center; }
 .stage p { margin: 0; }
 .timer { font-family: var(--display); font-size: clamp(2rem, 6vw, 3.5rem); color: var(--muted); font-variant-numeric: tabular-nums; }
-.hot-word { font-family: var(--display); font-size: clamp(2.8rem, 12vw, 8rem); font-weight: 700; line-height: 1.1; color: var(--green-dark); overflow-wrap: anywhere; }
+.hot-word { font-family: var(--display); font-size: clamp(2.8rem, 12vw, 8rem); font-weight: 700; line-height: 1.1; color: var(--green-dark); justify-self: stretch; overflow-wrap: normal; }
 .hot-meaning { font-size: clamp(1.2rem, 3vw, 2rem); color: var(--muted); }
+.hot-word.blanks { white-space: pre-wrap; letter-spacing: 0.04em; font-size: clamp(2rem, 6vw, 3.5rem); }
+.hot-answer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; width: 100%; }
+.hot-answer input { flex: 1 1 12rem; min-width: 0; max-width: 22rem; min-height: 3.25rem; padding: 0.5rem 1rem; border: 2px solid var(--control-border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: 1.25rem; }
 
 /* Unscramble: letter boxes above, letter tiles below. */
 .slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.75rem; font-family: var(--display); font-size: clamp(1.6rem, 6vw, 3.5rem); font-weight: 700; text-transform: uppercase; color: var(--green-dark); }

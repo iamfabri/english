@@ -1,6 +1,6 @@
 /** Hot Seat rules: teams take turns; each word guessed before the time runs out is a point. */
-import { shuffle } from './shared.ts';
-import type { WordPair } from './vocabulary.ts';
+import { plain, shuffle } from './shared.ts';
+import { sharesMeaning, synonyms, type WordPair } from './vocabulary.ts';
 
 export interface HotSeatState {
   deck: WordPair[];
@@ -54,5 +54,23 @@ export const skip = (state: HotSeatState, random?: () => number): HotSeatState =
 export function nextTeam(state: HotSeatState, random?: () => number): HotSeatState {
   return { ...state, ...advance(state, random), team: (state.team + 1) % state.scores.length, turnPoints: 0 };
 }
+
+/** Solo play: the word as blanks, showing only its first letters. */
+export function mask(word: string, shown: number): string {
+  let letters = 0;
+  return word
+    .split(' ')
+    .map((part) => [...part].map((character) => (!/[a-z]/i.test(character) || letters++ < shown ? character : '_')).join('\u00a0'))
+    .join('   ');
+}
+
+/** Solo play: any word of the deck that fits the clue counts, such as "Bye" for "tchau". */
+export function isTypedRight(pair: WordPair, typed: string, deck: readonly WordPair[]): boolean {
+  const accepted = [pair.en, ...synonyms(pair.en), ...deck.filter((other) => sharesMeaning(pair, other)).map((other) => other.en)];
+  return accepted.some((word) => plain(word) === plain(typed));
+}
+
+/** A clue that is the answer itself ("banana") is no clue. */
+export const hasClue = ({ en, pt }: WordPair) => plain(en) !== plain(pt);
 
 export const secondsLeft = (endsAt: number, now: number) => Math.max(0, Math.ceil((endsAt - now) / 1000));

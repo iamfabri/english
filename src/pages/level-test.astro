@@ -42,7 +42,7 @@ const description = 'Teste de nível de gramática inglesa, do A1 ao C1 ou acima
 
 <script>
   import { shuffle } from '../lib/games/shared';
-  import { current, levelLabel, newTest, nextLevel, PER_LEVEL, respond, type LevelTest, type Question } from '../lib/level-test';
+  import { advice, current, levelLabel, newTest, PER_LEVEL, respond, type LevelTest, type Question } from '../lib/level-test';
 
   const page = document.querySelector<HTMLElement>('[data-test]')!;
   const part = <T extends HTMLElement = HTMLElement>(name: string) => page.querySelector<T>(`[data-${name}]`)!;
@@ -114,13 +114,11 @@ const description = 'Teste de nível de gramática inglesa, do A1 ao C1 ou acima
   function finish() {
     quiz.hidden = true;
     result.hidden = false;
-    const following = nextLevel(state.passed);
     const title = element('h2', state.passed ? `Seu nível de gramática: ${levelLabel(state.passed)}` : 'Comece pelo A1');
     title.tabIndex = -1;
-    const advice = following ? `Próximo passo: estudar o nível ${levelLabel(following)}.` : 'Você passou por todos os blocos do teste.';
     const limit = element('p', 'Este resultado mede só gramática: não avalia fala, escrita nem escuta.');
     limit.className = 'meta';
-    result.replaceChildren(title, element('p', advice), limit);
+    result.replaceChildren(title, element('p', advice(state.passed)), limit);
 
     if (state.missed.length) {
       result.append(element('h3', 'O que revisar'));

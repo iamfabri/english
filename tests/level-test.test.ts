@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { current, levelLabel, LEVELS, newTest, nextLevel, PER_LEVEL, questions, respond, type LevelTest } from '../src/lib/level-test.ts';
+import { advice, current, levelLabel, LEVELS, newTest, nextLevel, PER_LEVEL, questions, respond, type LevelTest } from '../src/lib/level-test.ts';
 
 const answerAll = (right: (index: number) => boolean): LevelTest => {
   let state = newTest();
@@ -36,4 +36,11 @@ test('three right answers move up; the test stops at the first level not passed'
   assert.equal(levelLabel('C1'), 'C1');
   assert.equal(nextLevel(all.passed), undefined);
   assert.equal(all.missed.length, 0);
+});
+
+test('the next step is always above the level passed', () => {
+  assert.equal(advice(null), 'Próximo passo: estudar o nível A1.');
+  assert.equal(advice('B1'), 'Próximo passo: estudar o nível B2.');
+  assert.equal(advice('C1'), 'Próximo passo: consolidar o C1 e avançar para o C2.');
+  assert.ok(!advice('C2').startsWith('Próximo passo'));
 });

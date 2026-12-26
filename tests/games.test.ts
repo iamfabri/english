@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { correct, currentWord, hotSeatWords, isGuessable, newMatch, nextTeam, secondsLeft, skip } from '../src/lib/games/hot-seat.ts';
+import { correct, currentWord, hasClue, hotSeatWords, isGuessable, isTypedRight, mask, newMatch, nextTeam, secondsLeft, skip } from '../src/lib/games/hot-seat.ts';
 import { createDeck, flip, isMatch, isOver, newGame, settle, type Card } from '../src/lib/games/memory.ts';
 import { notesAt, STEPS_PER_LOOP, tempo } from '../src/lib/games/music.ts';
 import { MIN_PICTURES, picturePairs } from '../src/lib/games/pictures.ts';
@@ -362,5 +362,54 @@ describe('no wrong answer is also right', () => {
     const question = { kind: 'write' as const, pair: { en: 'Goodbye', pt: 'Adeus, tchau' }, options: [] };
     assert.ok(isRight(question, 'bye'));
     assert.ok(!isRight(question, 'hello'));
+  });
+});
+
+describe('solo hot seat', () => {
+  const deck = [{ en: 'Goodbye', pt: 'Adeus, tchau' }, { en: 'Bye', pt: 'Tchau' }, { en: 'living room', pt: 'sala' }, { en: 'T-shirt', pt: 'camiseta' }];
+
+  test('the word starts as blanks with only its first letters', () => {
+    const gap = '\u00a0';
+    assert.equal(mask('living room', 1), ['l', '_', '_', '_', '_', '_'].join(gap) + '   ' + ['_', '_', '_', '_'].join(gap));
+    assert.equal(mask('T-shirt', 2), ['T', '-', 's', '_', '_', '_', '_'].join(gap));
+  });
+
+  test('any word that fits the clue counts, and no other', () => {
+    assert.ok(isTypedRight(deck[0], '  bye ', deck));
+    assert.ok(isTypedRight(deck[2], 'Living  Room', deck));
+    assert.ok(!isTypedRight(deck[2], 'bye', deck));
+  });
+
+  test('a word equal to its translation is not asked', () => {
+    assert.ok(!hasClue({ en: 'banana', pt: 'Banana' }));
+    assert.ok(hasClue(deck[3]));
+  });
+});
+
+describe('cards on a small screen', () => {
+  const vocabulary = readdirSync(lessonsDir)
+    .map((file) => readFileSync(join(lessonsDir, file), 'utf8'))
+    .filter((markdown) => /^area: vocabulario/m.test(markdown))
+    .flatMap((markdown) => extractPairs(markdown));
+
+  // The page shrinks a card's text until its longest word fits. This guards the size that was
+  // checked on a 320px screen: a longer word needs to be looked at there before it is accepted.
+  test('no word is longer than what was checked on the narrowest phone', () => {
+    for (const { en, pt } of vocabulary) {
+      for (const word of `${en} ${pt}`.split(/\s+/)) assert.ok(word.length <= 14, word);
+    }
+  });
+
+  test('memory never deals two identical cards', () => {
+    const deck = createDeck([{ en: 'banana', pt: 'Banana' }, { en: 'apple', pt: 'maçã' }], 2);
+    assert.deepEqual(deck.map((card) => card.text).sort(), ['apple', 'maçã']);
+  });
+
+  test('pictures that look alike or cannot be guessed are not used', () => {
+    const pictured = picturePairs(vocabulary);
+    const pictureOf = (word: string) => pictured.find((pair) => pair.en.toLowerCase() === word)?.pt;
+    assert.equal(pictureOf('bedroom'), undefined);
+    assert.equal(pictureOf('have dinner'), undefined);
+    assert.equal(pictureOf('dad'), '🧔');
   });
 });

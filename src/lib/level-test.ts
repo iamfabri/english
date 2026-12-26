@@ -94,3 +94,10 @@ export function respond(state: LevelTest, answer: string | null): LevelTest {
 
 /** The level to study next, or nothing when every level was passed. */
 export const nextLevel = (passed: Level | null): Level | undefined => LEVELS[passed ? LEVELS.indexOf(passed) + 1 : 0];
+
+/** What the result tells the learner to do next. */
+export function advice(passed: Level | null): string {
+  if (passed === 'C2') return 'Você passou em todos os blocos, inclusive o mais difícil. Este teste não separa o C1 do C2.';
+  if (passed === 'C1') return 'Próximo passo: consolidar o C1 e avançar para o C2.';
+  return `Próximo passo: estudar o nível ${nextLevel(passed)}.`;
+}

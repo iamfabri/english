@@ -264,6 +264,8 @@ input[type="text"] { display: block; width: 100%; max-width: 22rem; min-height: 
 @media (max-width: 22rem) {
   .header-row .nav-list a { padding-inline: 0.25rem; font-size: 0.9rem; }
   .theme-toggle { width: 2.25rem; min-height: 2.25rem; }
+  /* A wide table scrolls inside its own box instead of stretching the page. */
+  .lesson table { display: block; overflow-x: auto; }
 }
 
 @media print {
