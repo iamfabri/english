@@ -1,0 +1,20 @@
+---
+import { games } from '../lib/games/catalog';
+import { langOf } from '../lib/i18n';
+import SkillList from './SkillList.astro';
+
+interface Props {
+  game: string;
+}
+
+const found = games.find((item) => item.id === Astro.props.game);
+if (!found) throw new Error(`Unknown game "${Astro.props.game}"`);
+// Curriculum skills are shown on the Portuguese pages only.
+const codes = langOf(Astro.params.lang) === 'en' ? [] : (found.skills ?? []);
+---
+
+{codes.length > 0 && (
+  <div class="container game-skills">
+    <SkillList codes={codes} />
+  </div>
+)}

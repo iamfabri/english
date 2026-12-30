@@ -1,0 +1,53 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { areas } from '../../lib/areas';
+import { langOf, langPaths, pageUrl, translator } from '../../lib/i18n';
+import { getPublishedLessons } from '../../lib/lessons';
+import { levelAnchor, levelIds, levels } from '../../lib/levels';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const lessons = await getPublishedLessons(undefined, lang);
+const byLevel = levelIds
+  .map((id) => ({
+    id,
+    ...levels[id],
+    areas: areas
+      .map((area) => ({ ...area, lessons: lessons.filter((lesson) => lesson.data.area === area.id && lesson.data.level === id) }))
+      .filter((area) => area.lessons.length > 0),
+  }))
+  .filter((level) => level.areas.length > 0);
+---
+
+<Layout section="niveis" title={t('Aulas de inglês por nível', 'English lessons by level')} description={t('As aulas de inglês separadas por nível, do A1 ao C2: gramática, vocabulário e textos.', 'English lessons grouped by level, from A1 to C2: grammar, vocabulary and reading.')}>
+  <header class="page-header paper">
+    <div class="container narrow">
+      <h1>{t('Aulas por nível', 'Lessons by level')}</h1>
+      <p class="lead">{t('Do A1 ao C2. Se não souber por onde começar,', 'From A1 to C2. If you are not sure where to start,')} <a href={pageUrl(lang, 'level-test/')}>{t('faça o teste de nível', 'take the level test')}</a>.</p>
+    </div>
+  </header>
+
+  <div class="container narrow block">
+    <nav class="level-nav" aria-label={t('Ir para um nível', 'Go to a level')}>
+      {byLevel.map((level) => <a href={`#${levelAnchor(level.id)}`}>{level.id}</a>)}
+    </nav>
+    <ol class="level-list">
+      {byLevel.map((level) => (
+        <li class="path-card">
+          <h2 id={levelAnchor(level.id)}>{level.id} · {t(level.name, level.nameEn)}</h2>
+          <p class="meta">{t(level.summary, level.summaryEn)}</p>
+          {level.areas.map((area) => (
+            <details class="level-area">
+              <summary><span lang={t(area.lang, 'en')}>{t(area.title, area.en.title)}</span>&nbsp;({area.lessons.length})</summary>
+              <ul>
+                {area.lessons.map((lesson) => <li><a href={pageUrl(lang, `aulas/${lesson.id}/`)} lang={lesson.data.titleLang}>{lesson.data.title}</a></li>)}
+              </ul>
+            </details>
+          ))}
+        </li>
+      ))}
+    </ol>
+  </div>
+</Layout>

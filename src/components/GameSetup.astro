@@ -1,0 +1,40 @@
+---
+import type { Theme } from '../lib/games/vocabulary';
+import { langOf, translator } from '../lib/i18n';
+
+interface Props {
+  themes: Theme[];
+  /** Offers a one-player option. */
+  solo?: boolean;
+}
+
+const { themes, solo = false } = Astro.props;
+const t = translator(langOf(Astro.params.lang));
+// "<" is escaped so that no lesson text can close the script element.
+const data = JSON.stringify(themes).replace(/</g, '\\u003c');
+---
+
+<script type="application/json" id="game-themes" set:html={data}></script>
+
+<noscript><p class="notice">{t('Este jogo precisa de JavaScript.', 'This game needs JavaScript.')}</p></noscript>
+
+<form class="game-setup" data-setup>
+  <label>
+    {t('Tema', 'Theme')}
+    <select name="theme">
+      {themes.map((theme) => <option value={theme.id}>{theme.title}</option>)}
+      <option value="all">{t('Todos os temas', 'All themes')}</option>
+    </select>
+  </label>
+  <label>
+    {solo ? t('Quem joga', 'Players') : t('Equipes', 'Teams')}
+    <select name="teams">
+      {solo && <option value="1">{t('Sozinho', 'On my own')}</option>}
+      <option value="2" selected>{t('2 equipes', '2 teams')}</option>
+      <option value="3">{t('3 equipes', '3 teams')}</option>
+      <option value="4">{t('4 equipes', '4 teams')}</option>
+    </select>
+  </label>
+  <slot />
+  <button type="submit" disabled>{t('Começar', 'Start')}</button>
+</form>

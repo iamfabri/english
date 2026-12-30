@@ -1,0 +1,48 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { areas } from '../../../lib/areas';
+import { langOf, langPaths, pageUrl, translator } from '../../../lib/i18n';
+import { getPublishedLessons } from '../../../lib/lessons';
+import { inSchoolYear, schoolYears } from '../../../lib/school-years';
+
+export async function getStaticPaths() {
+  const lessons = await getPublishedLessons();
+  const years = schoolYears.filter((year) => lessons.some((lesson) => inSchoolYear(lesson.data.skills, year.prefix)));
+  return langPaths().flatMap(({ params }) => years.map((year) => ({ params: { ...params, ano: year.slug }, props: { year } })));
+}
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const { year } = Astro.props;
+const lessons = (await getPublishedLessons(undefined, lang)).filter((lesson) => inSchoolYear(lesson.data.skills, year.prefix));
+const groups = areas
+  .map((area) => ({ ...area, lessons: lessons.filter((lesson) => lesson.data.area === area.id) }))
+  .filter((area) => area.lessons.length > 0);
+const name = t(year.name, year.nameEn);
+---
+
+<Layout section="anos" title={t(`Inglês: ${name}`, `English: ${name}`)} description={t(`Aulas de inglês com exercícios: ${name}.`, `English lessons with exercises: ${name}.`)}>
+  <header class="page-header paper">
+    <div class="container narrow">
+      <h1>{t('Inglês', 'English')}: {name}</h1>
+      <p class="lead"><a href={pageUrl(lang, 'anos/')}>{t('Ver outros anos', 'See other years')}</a></p>
+    </div>
+  </header>
+
+  <div class="container narrow block">
+    {groups.map((area) => (
+      <section aria-labelledby={area.id}>
+        <h2 class="group-title" id={area.id} lang={t(area.lang, 'en')}>{t(area.title, area.en.title)}</h2>
+        <ol class="level-list">
+          {area.lessons.map((lesson) => (
+            <li class="path-card">
+              <h3><a href={pageUrl(lang, `aulas/${lesson.id}/`)} lang={lesson.data.titleLang}>{lesson.data.title}</a></h3>
+              <p>{lesson.data.description}</p>
+              <p class="meta">{t('Cerca de', 'About')} {lesson.data.minutes} {t('minutos', 'minutes')}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</Layout>

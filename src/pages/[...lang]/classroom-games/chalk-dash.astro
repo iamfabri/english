@@ -1,0 +1,483 @@
+---
+import GameSetup from '../../../components/GameSetup.astro';
+import GameRules from '../../../components/GameRules.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { games } from '../../../lib/games/catalog';
+import { langOf, langPaths, pageUrl, translator } from '../../../lib/i18n';
+import { getVocabularyThemes } from '../../../lib/games/themes';
+import '../../../styles/games.css';
+import GameSkills from '../../../components/GameSkills.astro';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const themes = await getVocabularyThemes(lang);
+const title = t('Corrida do Giz', games.find((item) => item.id === 'chalk-dash')!.en.title);
+const description = t(
+  'Corrida do Giz: um jogo de corrida em inglês. Troque de faixa para pegar a palavra certa, pule o apagador e faça sequências de acertos.',
+  'Chalk Dash: an English running game. Change lanes to grab the right word, jump over the rubber and build a winning streak.',
+);
+---
+
+<Layout section="classroom-games" title={title} description={description}>
+  <div class="container block game" data-game data-skin="runner">
+    <p class="game-back"><a href={pageUrl(lang, 'classroom-games/')} lang="en">← Games</a></p>
+    <h1>{title}</h1>
+    <GameRules
+      intro={t(
+        'Você é o Giz, um pedacinho de giz que sai correndo pelo quadro. Três palavras em inglês vêm na sua direção, uma em cada faixa.',
+        'You are a little stick of chalk running across the board. Three English words come towards you, one in each lane.',
+      )}
+      goal={t(
+        'pegar a palavra que combina com a pista em português e fazer o máximo de pontos com três vidas.',
+        'grab the word that matches the clue and score as many points as you can with three lives.',
+      )}
+      steps={t(
+        [
+          'Leia a pista em português no alto.',
+          'Mude de faixa até a palavra certa: toque na faixa, use “Subir” e “Descer” ou as setas do teclado.',
+          'Veio o apagador? Aperte “Pular” (ou a barra de espaço) pouco antes de ele chegar.',
+          'Acertos seguidos multiplicam os pontos, e a corrida fica cada vez mais rápida.',
+          'Palavra errada ou apagador custa uma vida. Em equipes, cada uma corre na sua vez.',
+        ],
+        [
+          'Read the clue at the top.',
+          'Move to the lane with the right word: tap the lane, use “Up” and “Down” or the arrow keys.',
+          'Is the rubber coming? Press “Jump” (or the space bar) just before it reaches you.',
+          'Right words in a row multiply your points, and the run gets faster and faster.',
+          'A wrong word or the rubber costs a life. In teams, each team runs in turn.',
+        ],
+      )}
+    />
+
+    <GameSetup themes={themes} solo>
+      <label>
+        {t('Ritmo', 'Speed')}
+        <select name="pace">
+          <option value="calm">{t('Devagar', 'Slow')}</option>
+          <option value="normal" selected>Normal</option>
+          <option value="fast">{t('Rápido', 'Fast')}</option>
+        </select>
+      </label>
+    </GameSetup>
+
+    <section data-board hidden aria-label={t('Partida', 'Game')}>
+      <ol class="scores" data-scores aria-label={t('Placar', 'Scores')}></ol>
+      <p class="runner-hud">
+        <span class="runner-lives" data-lives role="img"></span>
+        <span data-streak></span>
+      </p>
+      <p class="runner-prompt" role="status" data-status></p>
+
+      <div class="runner-track" data-track tabindex="0" role="group" aria-label={t('Pista de corrida', 'Running track')}>
+        {[0, 1, 2].map((lane) => (
+          <div class="runner-lane" data-lane={lane} style={`--row: ${lane}`}>
+            <span class="runner-word" lang="en"></span>
+          </div>
+        ))}
+        <div class="runner-eraser" data-eraser hidden>{t('Apagador', 'Rubber')}</div>
+        <div class="runner-hero" data-hero>
+          <svg viewBox="0 0 48 64" aria-hidden="true">
+            <g fill="none" stroke="#fbf8ee" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+              <path class="runner-leg" d="M20 46 L16 58 L10 58" />
+              <path class="runner-leg other" d="M28 46 L32 58 L39 58" />
+              <path d="M13 33 L4 28 M35 33 L44 37" />
+            </g>
+            <rect x="12" y="4" width="24" height="44" rx="9" fill="#fbf8ee" />
+            <rect x="12" y="31" width="24" height="9" fill="#f9dc8c" />
+            <circle cx="23" cy="16" r="2.6" fill="#10281c" />
+            <circle cx="31" cy="16" r="2.6" fill="#10281c" />
+            <path d="M22 23 q5 4 10 0" fill="none" stroke="#10281c" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <p class="runner-banner" data-banner></p>
+      </div>
+      <progress class="runner-time" data-time max="1" value="1" aria-label={t('Tempo até a palavra chegar', 'Time until the word arrives')} hidden></progress>
+
+      <div class="actions main-actions runner-moves">
+        <button type="button" data-go>▶ {t('Começar', 'Start')}</button>
+        <button type="button" data-up>▲ {t('Subir', 'Up')}</button>
+        <button type="button" data-jump>
+          <svg viewBox="14 12 28 29" width="20" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 26L28 16L38 26M18 37L28 27L38 37" /></svg>
+          {t('Pular', 'Jump')}
+        </button>
+        <button type="button" data-down>▼ {t('Descer', 'Down')}</button>
+        <button type="button" data-next hidden></button>
+      </div>
+      <div class="runner-review" data-review hidden></div>
+      <div class="actions game-tools">
+        <button type="button" class="secondary" data-pause>{t('Pausar', 'Pause')}</button>
+        <button type="button" class="secondary" data-finish>{t('Encerrar jogo', 'End game')}</button>
+        <a class="button secondary" href={pageUrl(lang, 'classroom-games/')}>← {t('Voltar aos jogos', 'Back to the games')}</a>
+        <button type="button" class="secondary" data-help>{t('Como jogar', 'How to play')}</button>
+        <button type="button" class="secondary" data-restart>{t('Nova partida', 'New game')}</button>
+        <button type="button" class="secondary" data-sound>{t('Som: ligado', 'Sound: on')}</button>
+        <button type="button" class="secondary" data-fullscreen hidden>{t('Tela cheia', 'Full screen')}</button>
+      </div>
+    </section>
+  </div>
+  <GameSkills game="chalk-dash" />
+</Layout>
+
+<script>
+  import { clientLang, translator } from '../../../lib/i18n';
+  import { createSoundtrack } from '../../../lib/games/music';
+  import { arrive, JUMP_SECONDS, LIVES, moveTo, multiplier, newRun, runnerWords, travelSeconds, type Pace, type Run } from '../../../lib/games/runner';
+  import { winners } from '../../../lib/games/shared';
+  import { enableFullscreen, enableMusic, finalResult, fitText, holdBack, keepFocus, pairsFor, renderScores, teamName, writeStatus } from '../../../lib/games/ui';
+  import { sayBritish, stopSpeaking } from '../../../lib/games/voice';
+  import type { WordPair } from '../../../lib/games/vocabulary';
+
+  /** Seconds the result of a wave stays on screen before the next one comes. */
+  const PAUSE_RIGHT = 0.9;
+  const PAUSE_WRONG = 2.2;
+  const t = translator(clientLang());
+
+  const game = document.querySelector<HTMLElement>('[data-game]')!;
+  const form = game.querySelector<HTMLFormElement>('[data-setup]')!;
+  const board = game.querySelector<HTMLElement>('[data-board]')!;
+  const part = <T extends HTMLElement = HTMLButtonElement>(name: string) => game.querySelector<T>(`[data-${name}]`)!;
+
+  const scoreList = part<HTMLElement>('scores');
+  const status = part<HTMLElement>('status');
+  const lives = part<HTMLElement>('lives');
+  const streak = part<HTMLElement>('streak');
+  const track = part<HTMLElement>('track');
+  const eraser = part<HTMLElement>('eraser');
+  const hero = part<HTMLElement>('hero');
+  const banner = part<HTMLElement>('banner');
+  const time = part<HTMLProgressElement>('time');
+  const review = part<HTMLElement>('review');
+  const lanes = [...track.querySelectorAll<HTMLElement>('[data-lane]')];
+  const words = lanes.map((lane) => lane.firstElementChild as HTMLElement);
+  const [go, up, jump, down, next, pause, finish] = ['go', 'up', 'jump', 'down', 'next', 'pause', 'finish'].map((name) => part(name));
+  form.querySelector<HTMLSelectElement>('[name="teams"]')!.value = '1';
+
+  /** `ready` waits for the start button; `over` is the end of one team's run. */
+  let phase: 'ready' | 'running' | 'paused' | 'over' = 'ready';
+  let run: Run;
+  let deck: WordPair[] = [];
+  let pace: Pace = 'normal';
+  let scores: number[] = [];
+  let team = 0;
+  let matchOver = false;
+  let progress = 0;
+  let travel = 1;
+  let waiting = 0;
+  let airborne = 0;
+  let jumped = false;
+  let stillness = false;
+  let frameId = 0;
+  let last = 0;
+  const sounds = createSoundtrack();
+  const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const solo = () => scores.length === 1;
+
+  function say(text: string) {
+    if (!sounds.muted) sayBritish(text);
+  }
+
+  function renderHud() {
+    lives.textContent = '♥'.repeat(Math.max(0, run.lives)) + '♡'.repeat(LIVES - Math.max(0, run.lives));
+    lives.setAttribute('aria-label', t(`Vidas: ${run.lives} de ${LIVES}`, `Lives: ${run.lives} of ${LIVES}`));
+    streak.textContent = run.streak > 1 ? `🔥 ${run.streak} ${t('seguidas · pontos', 'in a row · points')} ×${multiplier(run.streak)}` : '';
+    renderScores(scoreList, scores, matchOver ? null : team);
+  }
+
+  function renderLane() {
+    hero.style.setProperty('--row', String(run.lane));
+    lanes.forEach((lane, index) => lane.classList.toggle('current', index === run.lane));
+  }
+
+  function renderPhase() {
+    const playing = phase === 'running' || phase === 'paused';
+    go.hidden = !(phase === 'ready' || phase === 'paused');
+    go.textContent = phase === 'paused' ? t('▶ Continuar', '▶ Continue') : t('▶ Começar', '▶ Start');
+    for (const button of [up, jump, down]) button.hidden = phase !== 'running';
+    next.hidden = phase !== 'over';
+    pause.hidden = phase !== 'running';
+    finish.hidden = matchOver;
+    track.classList.toggle('running', phase === 'running');
+    track.classList.toggle('paused', phase === 'paused');
+    track.classList.toggle('over', phase === 'over');
+    banner.hidden = phase === 'running';
+    const ready = solo() ? t('Pronto?', 'Ready?') : t(`Vez da ${teamName(team)}. Prontos?`, `${teamName(team)}, ready?`);
+    banner.textContent = phase === 'paused' ? t('Pausado', 'Paused') : phase === 'ready' ? ready : playing ? '' : t('Fim da corrida', 'End of the run');
+  }
+
+  /** Puts the words, or the eraser, where the progress of the wave says. */
+  function place() {
+    const start = hero.offsetLeft + hero.offsetWidth;
+    const shown = stillness ? 0 : progress;
+    const at = (element: HTMLElement) => {
+      const from = track.clientWidth - element.offsetWidth - 4;
+      return from - Math.max(0, from - start) * shown;
+    };
+    if (eraser.hidden) for (const word of words) word.style.transform = `translate(${at(word)}px, -50%)`;
+    else eraser.style.transform = `translateX(${at(eraser)}px)`;
+    time.value = 1 - progress;
+  }
+
+  function spawn() {
+    const { wave } = run;
+    progress = 0;
+    jumped = false;
+    travel = travelSeconds(pace, run.caught);
+    eraser.hidden = wave.kind !== 'eraser';
+    words.forEach((word, index) => {
+      word.className = 'runner-word';
+      word.textContent = wave.kind === 'words' ? wave.words[index] : '';
+      if (wave.kind === 'words') fitText(word, 11);
+    });
+    status.textContent = wave.kind === 'words' ? `${t('Pegue', 'Catch')}: ${wave.pair.pt}` : t('Apagador! Pule!', 'Rubber! Jump!');
+    place();
+  }
+
+  function reach() {
+    const { wave, lane } = run;
+    const result = arrive(run, stillness ? jumped : airborne > 0);
+    run = result.run;
+    scores[team] = run.score;
+    waiting = result.good ? PAUSE_RIGHT : PAUSE_WRONG;
+    if (wave.kind === 'words') {
+      words[wave.answer].classList.add('right');
+      if (!result.good) words[lane].classList.add('wrong');
+      writeStatus(status, `${result.good ? `${t('Isso!', 'Great!')} +${result.points}` : t('Ops!', 'Oops!')} `, { en: wave.pair.en }, ` = ${wave.pair.pt}`);
+      say(wave.pair.en);
+    } else {
+      eraser.hidden = true;
+      status.textContent = result.good ? `${t('Pulou!', 'Nice jump!')} +${result.points}` : t('O apagador pegou você!', 'The rubber got you!');
+    }
+    if (result.good) sounds.point();
+    else sounds.miss();
+    if (run.lives === 1) sounds.hurry();
+    renderHud();
+    if (run.lives <= 0) endTurn(false);
+  }
+
+  function frame(now: number) {
+    if (phase !== 'running') return;
+    const passed = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    if (airborne > 0) {
+      airborne -= passed;
+      if (airborne <= 0) hero.classList.remove('jumping');
+    }
+    if (waiting > 0) {
+      waiting -= passed;
+      if (waiting <= 0) spawn();
+    } else {
+      progress = Math.min(1, progress + passed / travel);
+      place();
+      if (progress >= 1) reach();
+    }
+    if (phase === 'running') frameId = requestAnimationFrame(frame);
+  }
+
+  function resume() {
+    if (phase !== 'ready' && phase !== 'paused') return;
+    const starting = phase === 'ready';
+    phase = 'running';
+    renderPhase();
+    sounds.start();
+    if (run.lives === 1) sounds.hurry();
+    if (starting) spawn();
+    last = performance.now();
+    frameId = requestAnimationFrame(frame);
+    track.focus({ preventScroll: true });
+  }
+
+  function halt() {
+    cancelAnimationFrame(frameId);
+    sounds.stop();
+    stopSpeaking();
+  }
+
+  function hold() {
+    if (phase !== 'running') return;
+    phase = 'paused';
+    cancelAnimationFrame(frameId);
+    sounds.stop();
+    renderPhase();
+    go.focus({ preventScroll: true });
+  }
+
+  function renderReview() {
+    review.replaceChildren();
+    review.hidden = !run.missed.length;
+    if (!run.missed.length) return;
+    const title = document.createElement('p');
+    title.textContent = t('Para revisar:', 'To review:');
+    const list = document.createElement('ul');
+    list.append(
+      ...run.missed.map(({ en, pt }) => {
+        const item = document.createElement('li');
+        const english = document.createElement('strong');
+        english.lang = 'en';
+        english.textContent = en;
+        item.append(english, ` = ${pt}`);
+        return item;
+      }),
+    );
+    review.append(title, list);
+  }
+
+  /** Ends the run of the team in turn, or the whole match when asked or after the last team. */
+  function endTurn(stopped: boolean) {
+    cancelAnimationFrame(frameId);
+    sounds.stop();
+    phase = 'over';
+    matchOver = stopped || team === scores.length - 1;
+    airborne = 0;
+    hero.classList.remove('jumping');
+    time.hidden = true;
+    const total = `${run.score} ${run.score === 1 ? t('ponto', 'point') : t('pontos', 'points')}`;
+    const right = `${run.caught} ${run.caught === 1 ? t('palavra certa', 'right word') : t('palavras certas', 'right words')}`;
+    const summary = `${total}, ${right}, ${t('melhor sequência', 'best streak')}: ${run.bestStreak}.`;
+    const over = t('Fim de jogo!', 'Game over!');
+    if (solo()) status.textContent = `${over} ${summary}`;
+    else if (matchOver) status.textContent = `${over} ${finalResult(scores, winners(scores))}`;
+    else status.textContent = `${teamName(team)}: ${summary}`;
+    // The fanfare is for a finished match between teams; a lost last life gets the falling figure.
+    if (matchOver && !solo()) sounds.win();
+    else sounds.timeUp();
+    next.textContent = matchOver ? t('Jogar de novo', 'Play again') : t(`Vez da ${teamName(team + 1)} →`, `${teamName(team + 1)}’s turn →`);
+    renderReview();
+    renderPhase();
+    renderHud();
+    holdBack(next);
+  }
+
+  /** A fresh run, waiting for the start button. */
+  function prepare() {
+    run = newRun(deck);
+    phase = 'ready';
+    waiting = 0;
+    airborne = 0;
+    stillness = calmMotion.matches;
+    time.hidden = !stillness;
+    time.value = 1;
+    eraser.hidden = true;
+    review.hidden = true;
+    for (const word of words) word.textContent = '';
+    status.textContent = t('Aperte “Começar”.', 'Press “Start”.');
+    renderLane();
+    renderPhase();
+    renderHud();
+    go.focus({ preventScroll: true });
+  }
+
+  function newMatch() {
+    scores = scores.map(() => 0);
+    team = 0;
+    matchOver = false;
+    prepare();
+  }
+
+  function move(step: number) {
+    if (phase !== 'running') return;
+    run = moveTo(run, run.lane + step);
+    renderLane();
+  }
+
+  function leap() {
+    if (phase !== 'running') return;
+    jumped = true;
+    if (airborne > 0) return;
+    airborne = JUMP_SECONDS;
+    hero.classList.add('jumping');
+  }
+
+  /** Moves react as soon as the finger touches, and keep the focus on the track. */
+  function onPress(button: HTMLElement, action: () => void) {
+    button.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      action();
+    });
+    // A click without a pointer comes from the keyboard.
+    button.addEventListener('click', (event) => {
+      if (event.detail === 0) action();
+    });
+  }
+
+  onPress(up, () => move(-1));
+  onPress(down, () => move(1));
+  onPress(jump, leap);
+  lanes.forEach((lane, index) => lane.addEventListener('pointerdown', () => move(index - run.lane)));
+  hero.addEventListener('pointerdown', (event) => {
+    event.stopPropagation();
+    leap();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (board.hidden || game.querySelector('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    // A focused button or link keeps its own Space and Enter.
+    if ((key === ' ' || key === 'Enter') && (event.target as HTMLElement).closest('button, a, select')) return;
+    let action: (() => void) | undefined;
+    if (phase === 'ready' || phase === 'paused') {
+      if (key === ' ' || key === 'Enter') action = resume;
+    } else if (phase === 'running') {
+      if (key === 'ArrowUp' || key === 'w') action = () => move(-1);
+      else if (key === 'ArrowDown' || key === 's') action = () => move(1);
+      else if (key === '1' || key === '2' || key === '3') action = () => move(Number(key) - 1 - run.lane);
+      else if (key === ' ') action = event.repeat ? () => {} : leap;
+      else if (key === 'p' || key === 'Escape') action = hold;
+    }
+    if (!action) return;
+    event.preventDefault();
+    action();
+  });
+
+  go.addEventListener('click', resume);
+  pause.addEventListener('click', hold);
+  part('help').addEventListener('click', hold);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hold();
+  });
+  window.addEventListener('resize', () => {
+    if (!board.hidden && (phase === 'running' || phase === 'paused')) place();
+  });
+
+  next.addEventListener('click', () => {
+    if (matchOver) newMatch();
+    else {
+      team += 1;
+      prepare();
+    }
+    holdBack(go, 500);
+  });
+  keepFocus(part('sound'), part('fullscreen'), part('help'));
+
+  finish.addEventListener('click', () => {
+    endTurn(true);
+  });
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const choice = new FormData(form);
+    deck = runnerWords(pairsFor(String(choice.get('theme'))));
+    pace = String(choice.get('pace')) as Pace;
+    scores = Array.from({ length: Number(choice.get('teams')) }, () => 0);
+    form.hidden = true;
+    board.hidden = false;
+    game.classList.add('playing');
+    game.scrollIntoView();
+    newMatch();
+  });
+
+  part('restart').addEventListener('click', () => {
+    halt();
+    phase = 'ready';
+    board.hidden = true;
+    form.hidden = false;
+    game.classList.remove('playing');
+    form.querySelector('select')!.focus();
+  });
+
+  enableMusic(part('sound'), sounds, () => phase === 'running', t(['Som: ligado', 'Som: desligado'], ['Sound: on', 'Sound: off']));
+  enableFullscreen(part('fullscreen'), game);
+  form.querySelector('button')!.disabled = false;
+</script>

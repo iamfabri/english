@@ -1,0 +1,149 @@
+---
+import { langOf, translator } from '../lib/i18n';
+import type { Exercise } from '../lib/lesson-schema';
+import { stopAfter } from '../lib/quiz';
+
+interface Props {
+  exercises: Exercise[];
+}
+
+const { exercises } = Astro.props;
+const t = translator(langOf(Astro.params.lang));
+const accepted = (exercise: Exercise) =>
+  exercise.type === 'choice' ? [exercise.answer] : exercise.answers;
+const answerLang = (exercise: Exercise) => (exercise.type === 'choice' && exercise.optionsLang) || 'en';
+/** Keeps a blank at the end of the question on the same line as the word before it. */
+const keepBlank = (question: string) => question.replace(/ (___\S*)$/, '\u00a0$1');
+---
+
+<section class="quiz" aria-labelledby="exercicios">
+  <h2 id="exercicios">{t('Exercícios', 'Exercises')}</h2>
+  <p>{t('Responda e selecione “Corrigir”. Suas respostas não são enviadas nem salvas.', 'Answer and select “Check”. Your answers are not sent or saved.')}</p>
+
+  <noscript>
+    <p class="notice">{t('A correção automática precisa de JavaScript. Use o gabarito abaixo.', 'Automatic marking needs JavaScript. Use the answers below.')}</p>
+    <details>
+      <summary>{t('Ver gabarito', 'Show answers')}</summary>
+      <ol>
+        {exercises.map((exercise) => (
+          <li><strong lang={answerLang(exercise)}>{accepted(exercise)[0]}</strong>{stopAfter(accepted(exercise)[0])} {exercise.explanation}</li>
+        ))}
+      </ol>
+    </details>
+  </noscript>
+
+  <form data-quiz novalidate autocomplete="off">
+    <div class="progress" data-progress hidden>
+      <p data-progress-text>{t(`0 de ${exercises.length} respondidas`, `0 of ${exercises.length} answered`)}</p>
+      <progress max={exercises.length} value="0" aria-label={t('Questões respondidas', 'Questions answered')}></progress>
+    </div>
+
+    {exercises.map((exercise, index) => (
+      <fieldset data-question data-answers={JSON.stringify(accepted(exercise))}>
+        <legend>{t(`Questão ${index + 1} de ${exercises.length}`, `Question ${index + 1} of ${exercises.length}`)}</legend>
+        {exercise.type === 'choice' ? (
+          <>
+            <p class="prompt" id={`q${index}`}>{keepBlank(exercise.question)}</p>
+            <div role="radiogroup" aria-labelledby={`q${index}`} aria-describedby={`f${index}`}>
+              {exercise.options.map((option) => (
+                <label class="option">
+                  <input type="radio" name={`q${index}`} value={option} />
+                  <span lang={answerLang(exercise)}>{option}</span>
+                </label>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <label class="prompt" for={`i${index}`}>{keepBlank(exercise.question)}</label>
+            <input
+              id={`i${index}`}
+              type="text"
+              name={`q${index}`}
+              lang="en"
+              autocapitalize="off"
+              spellcheck="false"
+              aria-describedby={`f${index}`}
+            />
+          </>
+        )}
+        <div class="feedback" id={`f${index}`} data-feedback hidden>
+          <p><strong data-verdict></strong></p>
+          <p data-reveal>{t('Resposta', 'Answer')}: <span lang={answerLang(exercise)}>{accepted(exercise)[0]}</span></p>
+          <p data-reveal>{exercise.explanation}</p>
+          <p data-retry hidden>{t('Releia a explicação, corrija a resposta e selecione “Corrigir” de novo.', 'Read the explanation again, fix your answer and select “Check” once more.')}</p>
+        </div>
+      </fieldset>
+    ))}
+
+    <!-- Disabled until the script runs, so the form can never be submitted without it. -->
+    <div class="actions">
+      <button type="submit" disabled>{t('Corrigir', 'Check')}</button>
+      <button type="reset" class="secondary" disabled>{t('Refazer', 'Try again')}</button>
+    </div>
+    <p class="score" role="status" data-score></p>
+  </form>
+</section>
+
+<script>
+  import { clientLang, translator } from '../lib/i18n';
+  import { grade, type Result } from '../lib/quiz';
+
+  const t = translator(clientLang());
+
+  const verdicts: Record<Result, string> = {
+    correct: t('✓ Correto', '✓ Correct'),
+    incorrect: t('✗ Incorreto', '✗ Incorrect'),
+    empty: t('– Sem resposta', '– No answer'),
+  };
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-quiz]')) {
+    const questions = [...form.querySelectorAll<HTMLElement>('[data-question]')];
+    const score = form.querySelector<HTMLElement>('[data-score]')!;
+    const progress = form.querySelector<HTMLElement>('[data-progress]')!;
+
+    const answerOf = (question: HTMLElement) =>
+      question.querySelector<HTMLInputElement>('input[type="text"], input:checked')?.value ?? '';
+
+    const updateProgress = () => {
+      const done = questions.filter((question) => answerOf(question).trim() !== '').length;
+      progress.querySelector('progress')!.value = done;
+      progress.querySelector('[data-progress-text]')!.textContent = t(`${done} de ${questions.length} respondidas`, `${done} of ${questions.length} answered`);
+    };
+
+    form.addEventListener('input', updateProgress);
+    progress.hidden = false;
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      let correct = 0;
+
+      for (const question of questions) {
+        const result = grade(answerOf(question), JSON.parse(question.dataset.answers!));
+        if (result === 'correct') correct += 1;
+
+        const feedback = question.querySelector<HTMLElement>('[data-feedback]')!;
+        question.dataset.result = result;
+        feedback.querySelector('[data-verdict]')!.textContent = verdicts[result];
+        // The answer is only revealed for questions the student actually tried.
+        for (const part of feedback.querySelectorAll<HTMLElement>('[data-reveal]')) part.hidden = result === 'empty';
+        feedback.querySelector<HTMLElement>('[data-retry]')!.hidden = result !== 'incorrect';
+        feedback.hidden = false;
+      }
+
+      score.textContent = t(`Você acertou ${correct} de ${questions.length}.`, `You got ${correct} out of ${questions.length}.`);
+    });
+
+    form.addEventListener('reset', () => {
+      for (const question of questions) {
+        delete question.dataset.result;
+        question.querySelector<HTMLElement>('[data-feedback]')!.hidden = true;
+      }
+      score.textContent = '';
+      // The fields are cleared only after the reset event finishes.
+      setTimeout(updateProgress);
+    });
+
+    for (const button of form.querySelectorAll('button')) button.disabled = false;
+  }
+</script>

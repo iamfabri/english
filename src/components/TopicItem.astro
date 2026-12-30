@@ -1,0 +1,30 @@
+---
+import { langOf, pageUrl, translator } from '../lib/i18n';
+
+interface Props {
+  item: {
+    id: string;
+    title: string;
+    summary: string;
+    lang?: 'pt-BR' | 'en';
+    lesson?: { data: { level: string; minutes: number; titleLang?: 'pt-BR' | 'en' } };
+  };
+  heading: 'h2' | 'h3';
+}
+
+const { item, heading: Heading } = Astro.props;
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+---
+
+<li class:list={{ available: item.lesson }}>
+  <div class="path-card">
+    <Heading lang={item.lesson?.data.titleLang ?? item.lang ?? 'en'}>
+      {item.lesson ? <a href={pageUrl(lang, `aulas/${item.id}/`)}>{item.title}</a> : item.title}
+    </Heading>
+    <p>{item.summary}</p>
+    {item.lesson && (
+      <p class="meta">{t('Nível', 'Level')} {item.lesson.data.level} · {t('cerca de', 'about')} {item.lesson.data.minutes} {t('minutos', 'minutes')}</p>
+    )}
+  </div>
+</li>

@@ -1,0 +1,212 @@
+---
+import '@fontsource-variable/fraunces/wght.css';
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import { areas, hasContent, type AreaId } from '../lib/areas';
+import { htmlLang, langOf, pageUrl, translator } from '../lib/i18n';
+import { getPublishedLessons } from '../lib/lessons';
+import { brand } from '../lib/site';
+import { copyrightYears } from '../lib/years';
+import { url } from '../lib/url';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Main navigation entry to highlight. */
+  section?: 'inicio' | 'nivelamento' | AreaId | 'sobre' | 'contato' | 'privacidade' | 'busca' | 'niveis' | 'bncc' | 'anos';
+  /** Trail for BreadcrumbList structured data: path (relative to the site) and name. The last item is this page. */
+  breadcrumbs?: { name: string; path: string }[];
+  /** Extra schema.org description of the page, added as JSON-LD. */
+  structuredData?: Record<string, unknown>;
+}
+
+const { title, description, section, breadcrumbs, structuredData } = Astro.props;
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+
+// Absolute addresses for search engines and link previews. Astro.site is empty in local builds.
+const site = Astro.site ?? new URL('https://iamfabri.com/');
+const pageTitle = `${title} | ${brand.name}`;
+const canonical = new URL(Astro.url.pathname, site).href;
+
+// The same page in the other language. The error page has no twin, so it points to the home page.
+const here = Astro.url.pathname.slice(url().length);
+const isError = here.startsWith('404');
+const bare = isError ? '' : lang === 'en' ? here.replace(/^en(\/|$)/, '') : here;
+const otherHref = pageUrl(lang === 'en' ? 'pt' : 'en', bare);
+const alternates = isError
+  ? []
+  : [
+      { hreflang: 'pt-BR', path: pageUrl('pt', bare) },
+      { hreflang: 'en', path: pageUrl('en', bare) },
+      { hreflang: 'x-default', path: pageUrl('pt', bare) },
+    ];
+const shareImage = new URL(url('share.png'), site).href;
+
+// https://developers.google.com/search/docs/appearance/structured-data/breadcrumb
+const breadcrumbData = breadcrumbs && {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: breadcrumbs.map((crumb, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: crumb.name,
+    item: new URL(crumb.path, site).href,
+  })),
+};
+
+// An area appears in the menu only once it has something to show.
+const published = await getPublishedLessons();
+const areaLinks = areas
+  .filter((area) => hasContent(area.id, published))
+  .map((area) => ({ id: area.id, href: pageUrl(lang, `${area.id}/`), label: t(area.title, area.en.title), lang: t(area.lang, 'en') }));
+
+const links: { id: string; href: string; label: string; lang?: string }[] = [
+  { id: 'inicio', href: pageUrl(lang), label: t('Início', 'Home') },
+  { id: 'nivelamento', href: pageUrl(lang, 'level-test/'), label: t('Nivelamento', 'Level test') },
+  ...areaLinks,
+  { id: 'sobre', href: pageUrl(lang, 'sobre/'), label: t('Sobre', 'About') },
+  { id: 'contato', href: pageUrl(lang, 'contato/'), label: t('Contato', 'Contact') },
+];
+
+// "page" when the link points here, "true" when the current page is inside that section.
+const current = (id: string, href: string) =>
+  id !== section ? undefined : Astro.url.pathname === href ? 'page' : 'true';
+---
+
+<!doctype html>
+<html lang={htmlLang(lang)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2f6449" />
+    <!-- Applies the saved choice before the first paint, to avoid a flash of the wrong theme. -->
+    <script is:inline>
+      // Lets the styles collapse the menu only when there is a script to open it.
+      document.documentElement.classList.add('js');
+      try {
+        const saved = localStorage.getItem('theme');
+        if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+      } catch {}
+    </script>
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    {!isError && <link rel="canonical" href={canonical} />}
+    {alternates.map((alternate) => <link rel="alternate" hreflang={alternate.hreflang} href={new URL(alternate.path, site).href} />)}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={brand.name} />
+    <meta property="og:locale" content={t('pt_BR', 'en_GB')} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    {!isError && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${brand.name}: ${t(brand.tagline, brand.taglineEn)}`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+    {breadcrumbData && <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData).replace(/</g, '\\u003c')} />}
+    {structuredData && <script type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />}
+  </head>
+  <body>
+    <a class="skip-link" href="#conteudo">{t('Pular para o conteúdo', 'Skip to content')}</a>
+
+    <header class="site-header">
+      <div class="container header-row">
+        <a class="logo" href={pageUrl(lang)}><Logo /></a>
+        <div class="header-end">
+          <nav class="site-nav" id="menu-principal" aria-label={t('Principal', 'Main')}>
+            <ul class="nav-list">
+              {links.map((link) => (
+                <li><a href={link.href} lang={link.lang} aria-current={current(link.id, link.href)}>{link.label}</a></li>
+              ))}
+            </ul>
+          </nav>
+          <div class="header-tools">
+            <a class="search-link" href={pageUrl(lang, 'busca/')} aria-label={t('Buscar', 'Search')} title={t('Buscar', 'Search')} aria-current={current('busca', pageUrl(lang, 'busca/'))}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            </a>
+            <a class="lang-switch" href={otherHref} hreflang={t('en', 'pt-BR')} lang={t('en', 'pt-BR')} data-lang-switch>
+              <span class="lang-long">{t('English', 'Português')}</span>
+              <span class="lang-short" aria-hidden="true">{t('EN', 'PT')}</span>
+            </a>
+            <ThemeToggle />
+            <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="menu-principal" data-menu-toggle>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+              <span>Menu</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-row">
+        <div>
+          <a class="logo" href={pageUrl(lang)}><Logo /></a>
+          <p>© <span data-years>{copyrightYears(2026, new Date().getFullYear())}</span> Fabrício Figueiredo · {t('Parte de', 'Part of')} <a href={t('https://iamfabri.com/pt-br/', 'https://iamfabri.com/')} target="_blank" rel="noopener">iamfabri.com</a></p>
+          <p>{t('Material em revisão constante.', 'The material is always being reviewed.')} <a href={pageUrl(lang, 'contato/')}>{t('Achou um erro? Avise.', 'Found a mistake? Let me know.')}</a></p>
+        </div>
+        <nav aria-label={t('Rodapé', 'Footer')}>
+          <ul class="nav-list">
+            {links.map((link) => <li><a href={link.href} lang={link.lang}>{link.label}</a></li>)}
+            <li>
+              <a href={pageUrl(lang, 'niveis/')} aria-current={current('niveis', pageUrl(lang, 'niveis/'))}>{t('Níveis', 'Levels')}</a>
+            </li>
+            <li>
+              <a href={pageUrl(lang, 'anos/')} aria-current={current('anos', pageUrl(lang, 'anos/'))}>{t('Anos', 'School years')}</a>
+            </li>
+            <li>
+              <a href={pageUrl(lang, 'bncc/')} aria-current={current('bncc', pageUrl(lang, 'bncc/'))}>BNCC</a>
+            </li>
+            <li>
+              <a href={pageUrl(lang, 'privacidade/')} aria-current={current('privacidade', pageUrl(lang, 'privacidade/'))}>{t('Privacidade', 'Privacy')}</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      // The page is static, so the year written at build time is refreshed on each visit.
+      import { keepTogether } from '../lib/keep-together';
+      import { copyrightYears } from '../lib/years';
+      const years = document.querySelector('[data-years]');
+      if (years) years.textContent = copyrightYears(2026, new Date().getFullYear());
+
+      // Titles, summaries and lists. The lesson and its exercises are done once their buttons are in place.
+      keepTogether(document.querySelector('main')!, '.lesson, .quiz, .worksheet, [data-game], script, style');
+
+      const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+      const menu = document.querySelector<HTMLElement>('#menu-principal');
+      if (toggle && menu) {
+        // Below this width the buttons come before the menu they open, for the keyboard too (see global.css).
+        const narrow = matchMedia('(max-width: 78rem)');
+        const tools = toggle.parentElement!;
+        const order = () => (narrow.matches ? menu.before(tools) : menu.after(tools));
+        order();
+        narrow.addEventListener('change', order);
+        const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+        const setOpen = (open: boolean) => {
+          menu.classList.toggle('is-open', open);
+          toggle.setAttribute('aria-expanded', String(open));
+        };
+        toggle.addEventListener('click', () => {
+          setOpen(!isOpen());
+          if (isOpen()) menu.querySelector('a')?.focus();
+        });
+        document.addEventListener('keydown', (event) => {
+          if (event.key !== 'Escape' || !isOpen()) return;
+          setOpen(false);
+          toggle.focus();
+        });
+      }
+    </script>
+    <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "0e0088aa34c24d6bae50ff8787f3a145"}'></script>
+  </body>
+</html>

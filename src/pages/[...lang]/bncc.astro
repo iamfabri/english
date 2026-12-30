@@ -1,0 +1,51 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { isMinasSkill, skillCodes, skillTexts } from '../../lib/curriculum';
+import { langOf, langPaths, pageUrl, translator } from '../../lib/i18n';
+import { getPublishedLessons } from '../../lib/lessons';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const lessons = await getPublishedLessons(undefined, lang);
+const stages = [
+  { id: 'fundamental', name: t('Ensino fundamental', 'Primary and lower secondary (Fundamental)'), prefix: 'EF' },
+  { id: 'medio', name: t('Ensino médio', 'Upper secondary (Médio)'), prefix: 'EM' },
+]
+  .map((stage) => ({
+    ...stage,
+    skills: [...skillCodes]
+      .sort()
+      .filter((code) => code.startsWith(stage.prefix))
+      .map((code) => ({ code, text: skillTexts[code], lessons: lessons.filter((lesson) => lesson.data.skills.includes(code)) }))
+      .filter((skill) => skill.lessons.length > 0),
+  }))
+  .filter((stage) => stage.skills.length > 0);
+---
+
+<Layout section="bncc" title={t('Aulas de inglês por habilidade da BNCC', 'English lessons by curriculum skill')} description={t('Encontre a aula de inglês pelo código da habilidade da BNCC ou do Currículo Referência de Minas Gerais.', 'Find the English lesson by the skill code of the Brazilian curriculum (BNCC) or the Minas Gerais curriculum.')}>
+  <header class="page-header paper">
+    <div class="container narrow">
+      <h1>{t('Aulas por habilidade', 'Lessons by curriculum skill')}</h1>
+      <p class="lead">{t('As habilidades da Base Nacional Comum Curricular (BNCC) e do Currículo Referência de Minas Gerais (códigos terminados em MG) trabalhadas nas aulas, com o texto oficial.', 'The skills from the Brazilian national curriculum (BNCC) and the Minas Gerais curriculum (codes ending in MG) practised in the lessons, with the official wording in Portuguese.')}</p>
+    </div>
+  </header>
+
+  <div class="container narrow block">
+    {stages.map((stage) => (
+      <section aria-labelledby={stage.id}>
+        <h2 class="group-title" id={stage.id}>{stage.name}</h2>
+        {stage.skills.map((skill) => (
+          <details class="level-area" id={skill.code}>
+            <summary>{skill.code}{isMinasSkill(skill.code) && ' (Minas Gerais)'} · {skill.lessons.length}{'\u00a0'}{skill.lessons.length === 1 ? t('aula', 'lesson') : t('aulas', 'lessons')}</summary>
+            <p lang="pt-BR">{skill.text}</p>
+            <ul>
+              {skill.lessons.map((lesson) => <li><a href={pageUrl(lang, `aulas/${lesson.id}/`)} lang={lesson.data.titleLang}>{lesson.data.title}</a></li>)}
+            </ul>
+          </details>
+        ))}
+      </section>
+    ))}
+  </div>
+</Layout>

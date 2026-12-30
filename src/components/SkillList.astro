@@ -1,0 +1,25 @@
+---
+import { isMinasSkill, skillTexts, skillsHeading, type SkillCode } from '../lib/curriculum';
+
+interface Props {
+  codes: readonly SkillCode[];
+}
+
+const { codes } = Astro.props;
+// With both documents in one list, each code says which one it comes from.
+const mixed = codes.some(isMinasSkill) && !codes.every(isMinasSkill);
+---
+
+{codes.length > 0 && (
+  <details class="skills">
+    <summary>{skillsHeading(codes)}</summary>
+    <dl>
+      {codes.map((code) => (
+        <div>
+          <dt>{code}{mixed && <span> ({isMinasSkill(code) ? 'Minas Gerais' : 'BNCC'})</span>}</dt>
+          <dd>{skillTexts[code]}</dd>
+        </div>
+      ))}
+    </dl>
+  </details>
+)}

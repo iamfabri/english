@@ -1,0 +1,48 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { areas } from '../../../lib/areas';
+import { langOf, langPaths, pageUrl, translator } from '../../../lib/i18n';
+import { getPublishedLessons } from '../../../lib/lessons';
+import { inSchoolYear, schoolYears } from '../../../lib/school-years';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const lessons = await getPublishedLessons(undefined, lang);
+const list = new Intl.ListFormat(t('pt-BR', 'en-GB'));
+const years = schoolYears
+  .map((year) => {
+    const own = lessons.filter((lesson) => inSchoolYear(lesson.data.skills, year.prefix));
+    const found = areas.filter((area) => own.some((lesson) => lesson.data.area === area.id));
+    const names = found.map((area) => t(area.title, area.en.title).toLowerCase());
+    const english = new Set(found.flatMap((area, index) => (t(area.lang, 'en') === 'en' ? [names[index]] : [])));
+    const subjects = list.formatToParts(names).map((part, index) => ({
+      text: index === 0 ? part.value.charAt(0).toUpperCase() + part.value.slice(1) : part.value,
+      lang: part.type === 'element' && english.has(part.value) ? 'en' : undefined,
+    }));
+    return { ...year, count: own.length, subjects };
+  })
+  .filter((year) => year.count > 0);
+---
+
+<Layout section="anos" title={t('Aulas de inglês por ano escolar', 'English lessons by school year')} description={t('Escolha o seu ano escolar, do 6º ano ao ensino médio, e veja as aulas de inglês para ele.', 'Choose your Brazilian school year, from 6º ano to ensino médio, and see the English lessons for it.')}>
+  <header class="page-header paper">
+    <div class="container narrow">
+      <h1>{t('Aulas por ano', 'Lessons by school year')}</h1>
+      <p class="lead">{t('Escolha o ano escolar. A divisão segue as habilidades da BNCC e do Currículo Referência de Minas Gerais trabalhadas em cada aula; cada escola pode ordenar os assuntos de outro jeito. Nem toda aula está ligada a um ano: veja todas', 'Choose the school year. The split follows the skills of the Brazilian national curriculum (BNCC) and the Minas Gerais curriculum practised in each lesson; each school may order the topics differently. Not every lesson is tied to a year: see them all')} <a href={pageUrl(lang, 'niveis/')}>{t('por nível', 'by level')}</a>.</p>
+    </div>
+  </header>
+
+  <div class="container narrow block">
+    <ol class="level-list">
+      {years.map((year) => (
+        <li class="path-card">
+          <h2><a href={pageUrl(lang, `anos/${year.slug}/`)}>{t(year.name, year.nameEn)}</a></h2>
+          <p>{year.subjects.map((part) => (part.lang ? <span lang={part.lang}>{part.text}</span> : part.text))}</p>
+          <p class="meta">{year.count} {year.count === 1 ? t('aula', 'lesson') : t('aulas', 'lessons')}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</Layout>

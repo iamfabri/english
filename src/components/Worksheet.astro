@@ -1,0 +1,45 @@
+---
+import { langOf, translator } from '../lib/i18n';
+import type { Exercise } from '../lib/lesson-schema';
+import { stopAfter } from '../lib/quiz';
+
+interface Props {
+  title: string;
+  level: string;
+  exercises: Exercise[];
+}
+
+const { title, level, exercises } = Astro.props;
+const t = translator(langOf(Astro.params.lang));
+
+const answerOf = (exercise: Exercise) => (exercise.type === 'choice' ? exercise.answer : exercise.answers[0]);
+---
+
+<!-- Only reaches paper: the exercises on their own, then the answers on a separate page. -->
+<div class="worksheet" data-worksheet>
+  <h2>{title} ({t('nível', 'level')} {level})</h2>
+  <p class="worksheet-name">{t('Nome', 'Name')}: ______________________________ {t('Data', 'Date')}: ___/___/______</p>
+  <div data-worksheet-text></div>
+  <ol>
+    {exercises.map((exercise) => (
+      <li>
+        <p>{exercise.question}</p>
+        {exercise.type === 'choice' ? (
+          <p lang={exercise.optionsLang ?? 'en'}>{exercise.options.map((option) => <span class="worksheet-option">(&nbsp;&nbsp;) {option}</span>)}</p>
+        ) : (
+          <p>______________________________________________</p>
+        )}
+      </li>
+    ))}
+  </ol>
+  <div class="worksheet-key">
+    <h2>{t('Gabarito', 'Answers')}: {title}</h2>
+    <ol>
+      {exercises.map((exercise) => (
+        <li>
+          <strong lang={(exercise.type === 'choice' && exercise.optionsLang) || 'en'}>{answerOf(exercise)}</strong>{stopAfter(answerOf(exercise))} {exercise.explanation}
+        </li>
+      ))}
+    </ol>
+  </div>
+</div>

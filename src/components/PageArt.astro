@@ -1,0 +1,88 @@
+---
+// Original drawings for the page headers, inline so they need no extra request.
+import type { AreaId } from '../lib/areas';
+
+interface Props {
+  area: AreaId;
+}
+
+const { area } = Astro.props;
+---
+
+<svg class="page-art" viewBox="0 0 240 180" aria-hidden="true" focusable="false">
+  <path d="M34 46C60 8 130 4 178 22s66 60 50 98-62 56-116 52S20 154 12 118s2-42 22-72Z" style="fill: var(--art-blob)" />
+
+  {area === 'gramatica' && (
+    <g transform="rotate(-5 120 92)">
+      <rect x="56" y="34" width="130" height="122" rx="12" fill="#214a35" />
+      <rect x="62" y="30" width="122" height="120" rx="10" fill="#fff" />
+      <path d="M76 58h94M76 82h94M76 106h94M76 130h94" stroke="#d5dfd8" stroke-width="2" />
+      <rect x="112" y="64" width="34" height="14" rx="4" fill="#f9dc8c" />
+      <rect x="112" y="88" width="46" height="14" rx="4" fill="#cfe5d7" />
+      <rect x="112" y="112" width="24" height="14" rx="4" fill="#f6d0c4" />
+      <g class="hand" fill="#1f2823" font-size="17">
+        <text x="80" y="52" font-weight="700" fill="#2f6449">Tenses</text>
+        <text x="80" y="76">I</text><text x="116" y="76">am</text>
+        <text x="80" y="100">I</text><text x="116" y="100">was</text>
+        <text x="80" y="124">I'll</text><text x="116" y="124">be</text>
+      </g>
+    </g>
+  )}
+
+  {area === 'vocabulario' && (
+    <g class="hand" font-weight="700" font-size="17" text-anchor="middle">
+      <g transform="rotate(-8 48 96)">
+        <rect x="14" y="48" width="68" height="96" rx="10" fill="#fff" />
+        <path d="M30 92 48 76l18 16v24H30Z" fill="#2f6449" />
+        <text x="48" y="134" fill="#214a35">house</text>
+      </g>
+      <g transform="rotate(8 192 96)">
+        <rect x="158" y="48" width="68" height="96" rx="10" fill="#fff" />
+        <circle cx="192" cy="92" r="17" fill="#f2c261" />
+        <path d="M192 64v7m0 42v7m-28-28h7m42 0h7" stroke="#b45309" stroke-width="3" stroke-linecap="round" />
+        <text x="192" y="134" fill="#214a35">sun</text>
+      </g>
+      <g>
+        <rect x="84" y="36" width="72" height="100" rx="10" fill="#f9dc8c" />
+        <path d="M120 70c14-10 28 2 22 18-4 12-12 20-22 16-10 4-18-4-22-16-6-16 8-28 22-18Z" fill="#d9806b" />
+        <path d="M120 70c0-10 4-14 12-16" stroke="#214a35" stroke-width="3" fill="none" stroke-linecap="round" />
+        <text x="120" y="126" fill="#214a35">apple</text>
+      </g>
+    </g>
+  )}
+
+  {area === 'classroom-games' && (
+    <g>
+      <g transform="rotate(-12 78 70)">
+        <rect x="46" y="38" width="64" height="64" rx="14" fill="#fff" />
+        <g fill="#214a35">
+          <circle cx="62" cy="54" r="5" /><circle cx="94" cy="54" r="5" /><circle cx="78" cy="70" r="5" />
+          <circle cx="62" cy="86" r="5" /><circle cx="94" cy="86" r="5" />
+        </g>
+      </g>
+      <g class="hand" font-weight="700" font-size="24" text-anchor="middle" fill="#214a35">
+        <g transform="rotate(-6 62 135)"><rect x="44" y="118" width="36" height="36" rx="8" fill="#f9dc8c" /><text x="62" y="145">P</text></g>
+        <g transform="rotate(4 104 135)"><rect x="86" y="118" width="36" height="36" rx="8" fill="#fff" /><text x="104" y="145">L</text></g>
+        <g transform="rotate(-4 146 135)"><rect x="128" y="118" width="36" height="36" rx="8" fill="#fff" /><text x="146" y="145">A</text></g>
+        <g transform="rotate(8 188 135)"><rect x="170" y="118" width="36" height="36" rx="8" fill="#f9dc8c" /><text x="188" y="145">Y</text></g>
+      </g>
+      <circle cx="166" cy="64" r="30" fill="#d9806b" />
+      <path d="m166 46 5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1Z" fill="#fff" />
+    </g>
+  )}
+
+  {area === 'reading' && (
+    <g>
+      <path d="M120 58c-20-16-48-16-76-10v92c28-6 56-6 76 10 20-16 48-16 76-10V48c-28-6-56-6-76 10Z" fill="#fff" stroke="#214a35" stroke-width="5" stroke-linejoin="round" />
+      <path d="M120 58v92" stroke="#214a35" stroke-width="4" />
+      <g stroke="#cfe5d7" stroke-width="5" stroke-linecap="round" fill="none">
+        <path d="M58 74c16-3 32-2 48 4M58 92c16-3 32-2 48 4M58 110c16-3 32-2 48 4M134 78c16-6 32-7 48-4M134 96c16-6 32-7 48-4" />
+      </g>
+      <path d="M160 44v46l10-9 10 9V44Z" fill="#b45309" />
+      <g class="hand" font-size="18" font-weight="700">
+        <path d="M172 4h38a12 12 0 0 1 12 12v12a12 12 0 0 1-12 12h-24l-14 12 4-12h-4a12 12 0 0 1-12-12V16a12 12 0 0 1 12-12Z" fill="#f9dc8c" />
+        <text x="191" y="29" text-anchor="middle" fill="#214a35">Oh!</text>
+      </g>
+    </g>
+  )}
+</svg>

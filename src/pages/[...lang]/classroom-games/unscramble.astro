@@ -1,0 +1,279 @@
+---
+import GameSetup from '../../../components/GameSetup.astro';
+import GameRules from '../../../components/GameRules.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { games } from '../../../lib/games/catalog';
+import { langOf, langPaths, pageUrl, translator } from '../../../lib/i18n';
+import { getVocabularyThemes } from '../../../lib/games/themes';
+import '../../../styles/games.css';
+import GameSkills from '../../../components/GameSkills.astro';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const themes = await getVocabularyThemes(lang);
+const title = t('Palavra embaralhada', games.find((item) => item.id === 'unscramble')!.en.title);
+const description = t(
+  'Palavra embaralhada para a sala de aula: as equipes montam a palavra em inglês letra por letra, com placar.',
+  'Word scramble for the classroom: teams build the English word letter by letter, with a scoreboard.',
+);
+---
+
+<Layout section="classroom-games" title={title} description={description}>
+  <div class="container block game" data-game data-skin="unscramble">
+    <p class="game-back"><a href={pageUrl(lang, 'classroom-games/')} lang="en">← Games</a></p>
+    <h1>{title}</h1>
+    <GameRules
+      intro={t('As letras de uma palavra em inglês estão fora de ordem.', 'The letters of an English word are out of order.')}
+      goal={t('montar a palavra certa e somar mais pontos.', 'build the right word and score the most points.')}
+      steps={t(
+        [
+          'A tradução é a pista.',
+          'Toque nas letras, ou digite, na ordem certa.',
+          '“Apagar” tira a última letra e “Dica” coloca a próxima.',
+          'Em equipes, “Passar a vez” entrega a mesma palavra para a próxima.',
+        ],
+        [
+          'The meaning is your clue.',
+          'Tap the letters, or type them, in the right order.',
+          '“Delete” removes the last letter and “Hint” adds the next one.',
+          'In teams, “Pass” gives the same word to the next team.',
+        ],
+      )}
+    />
+
+    <GameSetup themes={themes} solo>
+      <label class="game-check">
+        <input type="checkbox" name="translation" checked />
+        {t('Usar a tradução como pista', 'Use the meaning as a clue')}
+      </label>
+    </GameSetup>
+
+    <section data-board hidden aria-label={t('Partida', 'Game')}>
+      <ol class="scores" data-scores aria-label={t('Placar', 'Scores')}></ol>
+      <p class="game-status" role="status" data-status></p>
+
+      <div class="stage">
+        <p class="hot-meaning" data-meaning aria-live="polite"></p>
+        <p class="slots" lang="en" data-slots></p>
+        <div class="tiles" lang="en" data-tiles tabindex="-1" role="group" aria-label={t('Letras', 'Letters')}></div>
+      </div>
+
+      <div class="actions main-actions">
+        <button type="button" data-next hidden>{t('Próxima palavra', 'Next word')}</button>
+        <button type="button" class="secondary" data-undo>{t('Apagar', 'Delete')}</button>
+        <button type="button" class="secondary" data-hint>{t('Dica', 'Hint')}</button>
+        <button type="button" class="secondary" data-pass>{t('Passar a vez', 'Pass')}</button>
+        <button type="button" class="secondary" data-reveal>{t('Mostrar a resposta', 'Show the answer')}</button>
+      </div>
+      <div class="actions game-tools">
+        <button type="button" class="secondary" data-finish>{t('Encerrar jogo', 'End game')}</button>
+        <a class="button secondary" href={pageUrl(lang, 'classroom-games/')}>← {t('Voltar aos jogos', 'Back to the games')}</a>
+        <button type="button" class="secondary" data-help>{t('Como jogar', 'How to play')}</button>
+        <button type="button" class="secondary" data-restart>{t('Nova partida', 'New game')}</button>
+        <button type="button" class="secondary" data-music>{t('Música: ligada', 'Music: on')}</button>
+        <button type="button" class="secondary" data-fullscreen hidden>{t('Tela cheia', 'Full screen')}</button>
+      </div>
+    </section>
+  </div>
+  <GameSkills game="unscramble" />
+</Layout>
+
+<script>
+  import { clientLang, translator } from '../../../lib/i18n';
+  import { createSoundtrack } from '../../../lib/games/music';
+  import { winners } from '../../../lib/games/shared';
+  import { hasClue } from '../../../lib/games/hot-seat';
+  import { enableFullscreen, enableMusic, finalResult, pairsFor, playerName, renderScores, writeStatus } from '../../../lib/games/ui';
+  import { answer, currentWord, hint, isFull, isSpellable, newMatch, nextWord, passTurn, pick, undo, type UnscrambleState } from '../../../lib/games/unscramble';
+
+  const game = document.querySelector<HTMLElement>('[data-game]')!;
+  const form = game.querySelector<HTMLFormElement>('[data-setup]')!;
+  const board = game.querySelector<HTMLElement>('[data-board]')!;
+  const part = <T extends HTMLElement = HTMLButtonElement>(name: string) => game.querySelector<T>(`[data-${name}]`)!;
+
+  const scores = part<HTMLElement>('scores');
+  const status = part<HTMLElement>('status');
+  const meaning = part<HTMLElement>('meaning');
+  const slots = part<HTMLElement>('slots');
+  const tiles = part<HTMLElement>('tiles');
+  const [next, erase, help, pass, reveal, finish] = ['next', 'undo', 'hint', 'pass', 'reveal', 'finish'].map((name) => part(name));
+
+  let state: UnscrambleState;
+  let showMeaning = true;
+  /** True once the answer was shown or the match ended: the letters stop responding. */
+  let closed = false;
+  const soundtrack = createSoundtrack();
+  const t = translator(clientLang());
+
+  /** One box per letter and one group per word; the gap between groups stands for the space. */
+  function renderSlots(letters: string) {
+    let position = 0;
+    const words = currentWord(state).en.split(' ').map((word) => {
+      const group = document.createElement('span');
+      group.className = 'slot-word';
+      group.append(
+        ...[...word].map((character) => {
+          const box = document.createElement('span');
+          if (/[a-z]/i.test(character)) {
+            box.className = 'slot';
+            box.textContent = letters[position++] ?? '';
+          } else {
+            box.textContent = character;
+          }
+          return box;
+        }),
+      );
+      return group;
+    });
+    slots.replaceChildren(...words);
+  }
+
+  function renderTiles() {
+    if (tiles.childElementCount !== state.tiles.length) {
+      tiles.replaceChildren(
+        ...state.tiles.map((_, index) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'tile';
+          button.dataset.index = String(index);
+          return button;
+        }),
+      );
+    }
+    state.tiles.forEach((letter, index) => {
+      const button = tiles.children[index] as HTMLButtonElement;
+      button.textContent = letter;
+      button.setAttribute('aria-disabled', String(closed || state.solved || state.picked.includes(index)));
+    });
+  }
+
+  function render() {
+    const { en, pt } = currentWord(state);
+    meaning.textContent = showMeaning ? pt : '';
+    const over = closed || state.solved;
+    renderSlots(closed && !state.solved ? en.replace(/[^a-z]/gi, '') : answer(state));
+    slots.classList.toggle('solved', state.solved);
+    slots.classList.toggle('wrong', !over && isFull(state));
+    renderTiles();
+    renderScores(scores, state.scores, state.team);
+    for (const button of [erase, help, pass, reveal]) button.hidden = over;
+    pass.hidden = over || solo();
+    next.hidden = !over;
+    finish.hidden = false;
+  }
+
+  const solo = () => state.scores.length === 1;
+  const who = () => playerName(state.team, state.scores.length);
+
+  function turnStatus() {
+    status.textContent = solo() ? t('Monte a palavra.', 'Build the word.') : t(`Vez da ${who()}.`, `${who()}’s turn.`);
+  }
+
+  function play(change: UnscrambleState) {
+    const was = state;
+    state = change;
+    if (state === was) return;
+    render();
+    if (state.solved) {
+      soundtrack.stop();
+      soundtrack.point();
+      const scored = solo() ? t(' — mais um ponto.', '. One more point.') : t(` — ponto para a ${who()}.`, `. A point for ${who()}.`);
+      writeStatus(status, t('Isso! ', 'Great! '), { en: currentWord(state).en }, scored);
+      next.focus({ preventScroll: true });
+    } else if (isFull(state)) {
+      status.textContent = t('Ainda não. Apague e tente de novo.', 'Not yet. Delete and try again.');
+      soundtrack.miss();
+    } else {
+      turnStatus();
+    }
+  }
+
+  function choose(index: number) {
+    if (!closed) play(pick(state, index));
+  }
+
+  tiles.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.tile');
+    if (button) choose(Number(button.dataset.index));
+  });
+
+  // Typing works too: the first free tile with that letter is placed.
+  document.addEventListener('keydown', (event) => {
+    if (board.hidden || closed || state.solved || game.querySelector('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey) return;
+    // Space does nothing on the letters, and must not scroll the board away.
+    if (event.key === ' ' && event.target === tiles) event.preventDefault();
+    if (event.key === 'Backspace') {
+      event.preventDefault();
+      play(undo(state));
+    } else if (/^[a-z]$/i.test(event.key)) {
+      const letter = event.key.toLowerCase();
+      choose(state.tiles.findIndex((tile, index) => tile === letter && !state.picked.includes(index)));
+    }
+  });
+
+  erase.addEventListener('click', () => play(undo(state)));
+  help.addEventListener('click', () => play(hint(state)));
+  pass.addEventListener('click', () => play(passTurn(state)));
+
+  reveal.addEventListener('click', () => {
+    closed = true;
+    soundtrack.stop();
+    render();
+    writeStatus(status, t('A resposta é ', 'The answer is '), { en: currentWord(state).en }, '.');
+    next.focus({ preventScroll: true });
+  });
+
+  next.addEventListener('click', () => {
+    state = nextWord(state);
+    closed = false;
+    tiles.replaceChildren();
+    render();
+    turnStatus();
+    soundtrack.start();
+    // The focus goes to the group, not to a letter: Space on a letter would place it.
+    tiles.focus({ preventScroll: true });
+  });
+
+  finish.addEventListener('click', () => {
+    closed = true;
+    soundtrack.stop();
+    const over = t('Fim de jogo!', 'Game over!');
+    const built = `${state.scores[0]} ${state.scores[0] === 1 ? t('palavra', 'word') : t('palavras', 'words')}`;
+    status.textContent = solo() ? `${over} ${t('Você montou', 'You built')} ${built}.` : `${over} ${finalResult(state.scores, winners(state.scores))}`;
+    renderScores(scores, state.scores, null);
+    renderTiles();
+    for (const button of [next, erase, help, pass, reveal, finish]) button.hidden = true;
+    part('restart').focus();
+  });
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const choice = new FormData(form);
+    showMeaning = choice.has('translation');
+    state = newMatch(pairsFor(String(choice.get('theme'))).filter((pair) => isSpellable(pair) && hasClue(pair)), Number(choice.get('teams')));
+    closed = false;
+    form.hidden = true;
+    board.hidden = false;
+    game.classList.add('playing');
+    game.scrollIntoView();
+    tiles.replaceChildren();
+    render();
+    turnStatus();
+    soundtrack.start();
+    tiles.focus({ preventScroll: true });
+  });
+
+  part('restart').addEventListener('click', () => {
+    soundtrack.stop();
+    board.hidden = true;
+    form.hidden = false;
+    game.classList.remove('playing');
+    form.querySelector('select')!.focus();
+  });
+
+  enableMusic(part('music'), soundtrack, () => !board.hidden && !closed && !state.solved);
+  enableFullscreen(part('fullscreen'), game);
+  form.querySelector('button')!.disabled = false;
+</script>

@@ -1,0 +1,206 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { areas, grammarPath, vocabularyPath } from '../../lib/areas';
+import { skillCodes } from '../../lib/curriculum';
+import { games } from '../../lib/games/catalog';
+import { langOf, langPaths, pageUrl, translator } from '../../lib/i18n';
+import { getPublishedLessons } from '../../lib/lessons';
+import { inSchoolYear, schoolYears } from '../../lib/school-years';
+import { brand } from '../../lib/site';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+
+interface Entry {
+  href: string;
+  external?: boolean;
+  title: string;
+  titleLang: 'pt-BR' | 'en';
+  summary: string;
+  /** Where the entry belongs, shown under the summary. */
+  place: string;
+  /** Set when the place starts with the name of an area, which may be in English on a Portuguese page. */
+  placeArea?: string;
+  /** Extra words that find the entry without being shown. */
+  keywords: string;
+  /** What kind of entry it is, so that "jogo" or "leitura" lists that kind first. */
+  tags?: string;
+}
+
+const pathSummaries = new Map<string, string>([...grammarPath, ...vocabularyPath].map((topic) => [topic.id, topic.summary]));
+const areaName = (id: string) => {
+  const area = areas.find((one) => one.id === id)!;
+  return t(area.title, area.en.title);
+};
+
+const areaLang = (id: string) => t(areas.find((one) => one.id === id)!.lang, 'en');
+const areaWords = {
+  gramatica: 'gramática grammar',
+  vocabulario: 'vocabulário vocabulary palavras words',
+  reading: 'leitura texto textos reading',
+  'classroom-games': 'jogo jogos game games',
+};
+// On the Portuguese site the English name of a lesson finds it too ("food", "reported speech").
+const englishNames = new Map(
+  lang === 'pt' ? (await getPublishedLessons(undefined, 'en')).map(({ id, data }) => [id, `${data.title} ${data.seoTitle ?? ''}`]) : [],
+);
+
+const lessons: Entry[] = (await getPublishedLessons(undefined, lang)).map(({ id, data, body }) => ({
+  href: pageUrl(lang, `aulas/${id}/`),
+  title: data.title,
+  titleLang: data.titleLang ?? 'en',
+  summary: data.description,
+  place: `· ${t('Nível', 'Level')} ${data.level}`,
+  placeArea: data.area,
+  tags: data.area === 'reading' ? areaWords.reading : '',
+  keywords: [
+    data.seoTitle,
+    englishNames.get(id),
+    areaWords[data.area],
+    lang === 'pt' ? pathSummaries.get(id) : '',
+    ...data.skills,
+    // Section headings are searched too, so a topic taught inside a lesson is found.
+    ...[...(body ?? '').matchAll(/^##+ (.+)$/gm)].map((match) => match[1]!.replace(/<[^>]*>/g, '')),
+  ].join(' '),
+}));
+
+const playable: Entry[] = games.map((game) => ({
+  href: game.path ? pageUrl(lang, game.path) : game.href!,
+  external: !game.path,
+  title: t(game.title, game.en.title),
+  titleLang: t(game.lang, 'en'),
+  summary: t(game.summary, game.en.summary),
+  place: '',
+  placeArea: 'classroom-games',
+  keywords: [lang === 'pt' ? game.en.title : '', ...(game.skills ?? [])].join(' '),
+  tags: areaWords['classroom-games'],
+}));
+
+const levelTest: Entry = {
+  href: pageUrl(lang, 'level-test/'),
+  title: t('Teste de nível', 'Level test'),
+  titleLang: t('pt-BR', 'en'),
+  summary: t('Descubra por onde começar na gramática.', 'Find out where to start with grammar.'),
+  place: t('Nivelamento', 'Level test'),
+  keywords: 'nivelamento prova gramática teste de nível level test placement grammar',
+};
+
+const page = (path: string, title: string, summary: string, keywords: string): Entry => ({
+  href: pageUrl(lang, path),
+  title,
+  titleLang: t('pt-BR', 'en'),
+  summary,
+  place: t('Página do portal', 'Site page'),
+  keywords,
+});
+
+/** Other ways people name each school year. */
+const yearWords: Record<(typeof schoolYears)[number]['slug'], string> = {
+  '6-ano': '6º 6o 6 6th sexto sixth',
+  '7-ano': '7º 7o 7 7th sétimo seventh',
+  '8-ano': '8º 8o 8 8th oitavo eighth',
+  '9-ano': '9º 9o 9 9th nono ninth',
+  'ensino-medio': 'ensino médio 1º 2º 3º colegial high school upper secondary',
+};
+const schoolWords = 'ano anos série escolar escola school year grade currículo curriculum bncc';
+
+const published = await getPublishedLessons();
+const sitePages: Entry[] = [
+  page('niveis/', t('Aulas por nível', 'Lessons by level'), t('As aulas separadas do A1 ao C2.', 'The lessons grouped from A1 to C2.'), 'nível níveis level levels A1 A2 B1 B2 C1 C2 CEFR'),
+  page('anos/', t('Aulas por ano', 'Lessons by school year'), t('Do 6º ano ao ensino médio.', 'From 6º ano to ensino médio.'), `${schoolWords} ${Object.values(yearWords).join(' ')}`),
+  ...schoolYears
+    .filter((year) => published.some((lesson) => inSchoolYear(lesson.data.skills, year.prefix)))
+    .map((year) =>
+      page(
+        `anos/${year.slug}/`,
+        `${t('Inglês', 'English')}: ${t(year.name, year.nameEn)}`,
+        t('As aulas deste ano escolar.', 'The lessons for this school year.'),
+        `${schoolWords} ${yearWords[year.slug]} ${skillCodes.filter((code) => code.startsWith(year.prefix)).join(' ')}`,
+      ),
+    ),
+  page('bncc/', t('Aulas por habilidade da BNCC', 'Lessons by curriculum skill'), t('Para professores: as aulas de cada habilidade.', 'For teachers: the lessons for each skill.'), `bncc currículo curriculum base nacional habilidade habilidades skill skills Minas Gerais ${skillCodes.join(' ')}`),
+];
+
+const entries = [...lessons, ...playable, levelTest, ...sitePages];
+---
+
+<Layout
+  section="busca"
+  title={t('Buscar', 'Search')}
+  description={t(`Procure aulas, textos e jogos no ${brand.name} por assunto, nível ou palavra.`, `Search the lessons, texts and games at ${brand.name} by topic, level or word.`)}
+>
+  <div class="container narrow block">
+    <h1>{t('Buscar', 'Search')}</h1>
+    <form class="search-form" role="search" data-search>
+      <label for="busca">{t('Assunto, palavra ou nível', 'Topic, word or level')}</label>
+      <input id="busca" type="search" autocomplete="off" autocapitalize="off" enterkeyhint="search" autofocus />
+    </form>
+    <p class="search-status" role="status" data-status></p>
+    <noscript><p class="notice">{t('A busca precisa de JavaScript. Use o menu para chegar às aulas.', 'Search needs JavaScript. Use the menu to reach the lessons.')}</p></noscript>
+    <ul class="search-results" data-results>
+      {entries.map((entry) => (
+        <li class="available" data-more={[entry.summary, entry.placeArea ? areaName(entry.placeArea) : '', entry.place, entry.keywords].join(' ')} data-tags={entry.tags} hidden>
+          <div class="path-card">
+            <h2 lang={entry.titleLang}>
+              <a href={entry.href} target={entry.external ? '_blank' : undefined} rel={entry.external ? 'noopener' : undefined}>{entry.title}</a>
+            </h2>
+            <p>{entry.summary}</p>
+            <p class="meta">{entry.placeArea && <span lang={areaLang(entry.placeArea)}>{areaName(entry.placeArea)}</span>} {entry.place}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Layout>
+
+<script>
+  // Everything happens in the browser: what is typed is never sent anywhere.
+  import { clientLang, translator } from '../../lib/i18n';
+  import { score } from '../../lib/search';
+
+  const t = translator(clientLang());
+  const form = document.querySelector<HTMLFormElement>('[data-search]')!;
+  const input = form.querySelector<HTMLInputElement>('input')!;
+  const status = document.querySelector<HTMLElement>('[data-status]')!;
+  const list = document.querySelector<HTMLElement>('[data-results]')!;
+  const entries = [...list.querySelectorAll<HTMLLIElement>(':scope > li')].map((item, order) => ({
+    item,
+    order,
+    title: item.querySelector('h2')!.textContent!.trim(),
+    rest: item.dataset.more!,
+    tags: item.dataset.tags,
+  }));
+
+  function search() {
+    const query = input.value.trim();
+    const found = entries
+      .map((entry) => ({ ...entry, points: score(query, entry.title, entry.rest, entry.tags) }))
+      .filter((entry) => entry.points > 0)
+      .sort((a, b) => b.points - a.points || a.order - b.order);
+    for (const entry of entries) entry.item.hidden = true;
+    for (const entry of found) {
+      entry.item.hidden = false;
+      list.append(entry.item);
+    }
+    // While the first letter is being typed, there is nothing to report yet.
+    if (query === '' || (query.length === 1 && found.length === 0)) status.textContent = '';
+    else if (found.length === 0) status.textContent = t(`Nada encontrado para “${query}”.`, `Nothing found for “${query}”.`);
+    else status.textContent = found.length === 1 ? t('1 resultado', '1 result') : `${found.length} ${t('resultados', 'results')}`;
+    // Kept after the "#", which stays in the browser, so going back to this page brings the search back.
+    const hash = query === '' ? '' : `#q=${encodeURIComponent(query)}`;
+    history.replaceState(history.state, '', hash || location.pathname);
+    // The same search in the other language.
+    const other = document.querySelector<HTMLAnchorElement>('[data-lang-switch]');
+    if (other) other.hash = hash;
+  }
+
+  input.addEventListener('input', search);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    list.querySelector<HTMLAnchorElement>(':scope > li:not([hidden]) a')?.focus();
+  });
+  input.value = new URLSearchParams(location.hash.slice(1)).get('q') ?? input.value;
+  search();
+</script>

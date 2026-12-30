@@ -1,0 +1,188 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { langOf, langPaths, pageUrl, translator } from '../../lib/i18n';
+import { getPublishedLessons } from '../../lib/lessons';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const lessons = [...(await getPublishedLessons('gramatica', lang)), ...(await getPublishedLessons('vocabulario', lang))];
+const links = Object.fromEntries(lessons.map((lesson) => [lesson.id, { title: lesson.data.title, href: pageUrl(lang, `aulas/${lesson.id}/`) }]));
+// "<" is escaped so that no lesson text can close the script element.
+const data = JSON.stringify(links).replace(/</g, '\\u003c');
+const description = t(
+  'Teste de nível de gramática inglesa, do A1 ao C1 ou acima, com explicação de cada resposta em português e indicação do que estudar.',
+  'English grammar level test, from A1 to C1 or above, with an explanation for every answer and advice on what to study next.',
+);
+---
+
+<Layout section="nivelamento" title={t('Teste de nível de inglês', 'English level test')} description={description}>
+  <div class="container narrow block level-test" data-test>
+    <h1>{t('Teste de nível', 'Level test')}</h1>
+
+    <section data-intro>
+      <p class="lead">{t(
+        'Descubra por onde começar. São até 30 perguntas de gramática, do A1 ao C1 ou acima.',
+        'Find out where to start. There are up to 30 grammar questions, from A1 to C1 or above.',
+      )}</p>
+      <ul>
+        <li>{t('Cada nível tem 5 perguntas. Com 3 certas, você passa para o próximo.', 'Each level has 5 questions. Get 3 right to move on to the next one.')}</li>
+        <li>{t('O teste para no primeiro nível em que você não passar.', 'The test stops at the first level you do not pass.')}</li>
+        <li>{t('Não sabe? Aperte “Não sei”. Chutar atrapalha o resultado.', 'Not sure? Press “I don’t know”. Guessing spoils the result.')}</li>
+      </ul>
+      <p class="meta">{t(
+        'Mede só gramática: não avalia fala, escrita nem escuta, e não é um certificado. Nada é guardado.',
+        'It only measures grammar, not speaking, writing or listening, and it is not a certificate. Nothing is saved.',
+      )}</p>
+      <button type="button" data-start disabled>{t('Começar o teste', 'Start the test')}</button>
+      <noscript><p class="notice">{t('O teste precisa de JavaScript.', 'The test needs JavaScript.')}</p></noscript>
+    </section>
+
+    <section data-quiz hidden aria-label={t('Perguntas', 'Questions')}>
+      <p class="meta" data-position></p>
+      <h2 lang="en" tabindex="-1" data-question></h2>
+      <div class="level-options" data-options></div>
+      <div class="level-feedback" data-feedback role="status"></div>
+      <button type="button" data-continue hidden>{t('Continuar', 'Continue')}</button>
+    </section>
+
+    <section data-result hidden aria-label={t('Resultado', 'Result')}></section>
+
+    <script type="application/json" id="test-lessons" set:html={data}></script>
+  </div>
+</Layout>
+
+<script>
+  import { shuffle } from '../../lib/games/shared';
+  import { clientLang, translator } from '../../lib/i18n';
+  import { advice, current, levelLabel, newTest, PER_LEVEL, respond, type LevelTest, type Question } from '../../lib/level-test';
+
+  const page = document.querySelector<HTMLElement>('[data-test]')!;
+  const part = <T extends HTMLElement = HTMLElement>(name: string) => page.querySelector<T>(`[data-${name}]`)!;
+  const lessons: Record<string, { title: string; href: string }> = JSON.parse(document.getElementById('test-lessons')!.textContent!);
+
+  const intro = part('intro');
+  const quiz = part('quiz');
+  const result = part('result');
+  const heading = part('question');
+  const options = part('options');
+  const feedback = part('feedback');
+  const next = part<HTMLButtonElement>('continue');
+  const start = part<HTMLButtonElement>('start');
+
+  let state: LevelTest;
+  const lang = clientLang();
+  const t = translator(lang);
+  const explain = (question: Question) => t(question.explanation, question.explanationEn);
+
+  function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', lang = '') {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (lang) node.lang = lang;
+    return node;
+  }
+
+  function lessonLink(id: string | undefined) {
+    const lesson = id ? lessons[id] : undefined;
+    if (!lesson) return undefined;
+    const link = element('a', `${t('Aula', 'Lesson')}: ${lesson.title}`);
+    link.href = lesson.href;
+    return link;
+  }
+
+  function choose(question: Question, answer: string | null, chosen?: HTMLButtonElement) {
+    const right = answer === question.options[0];
+    for (const button of options.querySelectorAll('button')) {
+      button.disabled = true;
+      if (button.dataset.value === question.options[0]) button.dataset.mark = 'right';
+    }
+    if (chosen && !right) chosen.dataset.mark = 'wrong';
+    const verdict = right ? t('Certo!', 'Correct!') : t('A resposta certa está marcada.', 'The right answer is marked.');
+    feedback.replaceChildren(element('strong', verdict), element('p', explain(question)));
+    state = respond(state, answer);
+    next.textContent = state.done ? t('Ver meu resultado', 'See my result') : t('Continuar', 'Continue');
+    next.hidden = false;
+    next.focus();
+  }
+
+  function ask() {
+    const question = current(state);
+    if (!question) return finish();
+    const level = levelLabel(question.level, lang);
+    const number = (state.index % PER_LEVEL) + 1;
+    part('position').textContent = t(`Nível ${level} · pergunta ${number} de ${PER_LEVEL}`, `Level ${level} · question ${number} of ${PER_LEVEL}`);
+    heading.textContent = question.text;
+    feedback.textContent = '';
+    next.hidden = true;
+    const buttons = shuffle(question.options).map((text) => {
+      const button = element('button', text, 'en');
+      button.type = 'button';
+      button.className = 'secondary';
+      button.dataset.value = text;
+      button.addEventListener('click', () => choose(question, text, button));
+      return button;
+    });
+    const unknown = element('button', t('Não sei', 'I don’t know'));
+    unknown.type = 'button';
+    unknown.className = 'secondary level-unknown';
+    unknown.addEventListener('click', () => choose(question, null));
+    options.replaceChildren(...buttons, unknown);
+    heading.focus();
+  }
+
+  function finish() {
+    quiz.hidden = true;
+    result.hidden = false;
+    const headline = state.passed ? `${t('Seu nível de gramática', 'Your grammar level')}: ${levelLabel(state.passed, lang)}` : t('Comece pelo A1', 'Start with A1');
+    const title = element('h2', headline);
+    title.tabIndex = -1;
+    const limit = element('p', t('Este resultado mede só gramática: não avalia fala, escrita nem escuta.', 'This result only measures grammar, not speaking, writing or listening.'));
+    limit.className = 'meta';
+    result.replaceChildren(title, element('p', advice(state.passed, lang)), limit);
+
+    if (state.missed.length) {
+      result.append(element('h3', t('O que revisar', 'What to review')));
+      const list = element('ul');
+      for (const question of state.missed) {
+        const item = element('li');
+        const sentence = element('strong', question.text.replace('___', question.options[0]), 'en');
+        item.append(sentence, element('br'), `${levelLabel(question.level, lang)}: ${explain(question)}`);
+        const link = lessonLink(question.lesson);
+        if (link) item.append(element('br'), link);
+        list.append(item);
+      }
+      result.append(list);
+    }
+    const again = element('button', t('Refazer o teste', 'Take the test again'));
+    again.type = 'button';
+    again.addEventListener('click', begin);
+    result.append(again);
+    title.focus();
+  }
+
+  function begin() {
+    state = newTest();
+    intro.hidden = true;
+    result.hidden = true;
+    quiz.hidden = false;
+    ask();
+  }
+
+  start.addEventListener('click', begin);
+  next.addEventListener('click', ask);
+  start.disabled = false;
+</script>
+
+<style is:global>
+  .level-options { display: grid; gap: 0.75rem; margin-block: 1rem; }
+  .level-options button { justify-content: flex-start; text-align: left; }
+  .level-options button:disabled { opacity: 1; cursor: default; }
+  .level-options button[data-mark="right"] { background: var(--green); border-color: var(--green); color: var(--on-green); }
+  .level-options button[data-mark="right"]::before { content: "✓ "; }
+  .level-options button[data-mark="wrong"] { border-color: var(--error); color: var(--error); }
+  .level-options button[data-mark="wrong"]::before { content: "✗ "; }
+  .level-options .level-unknown { border-style: dashed; }
+  .level-feedback:not(:empty) { margin-bottom: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .level-test li { margin-bottom: 0.75rem; }
+</style>

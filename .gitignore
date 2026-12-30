@@ -1,0 +1,55 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+*.log
+
+# Secrets and keys
+*.har
+*.pem
+*.key
+*.pfx
+*.p12
+*.keystore
+*.jks
+id_rsa
+id_ed25519
+.npmrc
+.netrc
+.git-credentials
+
+# Databases, backups and archives
+*.sqlite*
+*.db
+*.dump
+*.bak
+*.old
+*.zip
+
+# Tools and system
+.godot/
+export_credentials.cfg
+local_settings.py
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Never published
+!.env.example
+serviceAccountKey.json
+.aws/
+kubeconfig
+*.sql
+venv/
+.venv/
+vendor/
+build/
+.next/
+*.exe
+*.jar
+*.orig
+*.swp
+*.tmp

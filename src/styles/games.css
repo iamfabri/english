@@ -1,0 +1,332 @@
+/* Classroom games. */
+.game { max-width: 68rem; }
+.game [hidden] { display: none !important; }
+.game h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); }
+.game-back { margin: 0 0 0.5rem; }
+
+.game-setup { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; }
+.game-setup label { display: grid; gap: 0.25rem; font-weight: 600; max-width: 100%; }
+.game-setup select { min-height: 3rem; max-width: 100%; padding: 0.4rem 0.9rem; border: 1px solid var(--control-border); border-radius: 0.75rem; background: var(--surface); color: var(--text); font: inherit; }
+.game-setup .game-check { display: flex; align-items: center; gap: 0.5rem; min-height: 3rem; }
+.game-check input { width: 1.25rem; height: 1.25rem; accent-color: var(--green); }
+
+.scores { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 0.6rem; padding: 0; list-style: none; }
+.scores li { display: grid; justify-items: center; min-width: 7.5rem; padding: 0.5rem 1rem; border: 3px solid var(--border); border-radius: var(--radius); background: var(--surface); font-weight: 600; }
+.scores li[aria-current] { border-color: var(--green); background: var(--tint); }
+/* Two teams to a line on a phone, so that four never leave one on its own. */
+@media (max-width: 30rem) {
+  .scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scores li { min-width: 0; padding-inline: 0.5rem; text-align: center; overflow-wrap: anywhere; }
+}
+.scores li[aria-current] span::before { content: "▶ " / ""; }
+.scores strong { font-family: var(--display); font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.1; color: var(--green-dark); }
+.game-status { min-height: 1.7em; margin-block: 0 0.6rem; font-size: clamp(1.15rem, 2.4vw, 1.6rem); font-weight: 600; }
+
+.memory-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.memory-card { width: 100%; height: 100%; vertical-align: top; min-height: 6.5rem; padding: 0.4rem; border-radius: var(--radius); font-size: clamp(1.05rem, 2.6vw, 1.75rem); }
+.card-text { display: block; width: 100%; min-width: 0; overflow-wrap: normal; text-align: center; }
+/* On a small screen four columns and shorter cards keep the whole deck on the screen. */
+@media (max-width: 47.99rem) {
+  .memory-cards { --card-height: clamp(3.25rem, calc((100dvh - 17rem) / var(--phone-rows, 4)), 7rem); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .memory-cards .memory-card { min-height: var(--card-height); }
+}
+/* A phone held upright has three columns, and every pixel of the card goes to the word. */
+@media (max-width: 30rem) {
+  .memory-cards { --card-height: clamp(3.25rem, calc((100dvh - 17rem) / var(--narrow-rows, 6)), 7rem); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; }
+  .memory-card { padding-inline: 0; border-width: 1px; }
+  /* The board gives its own margins to the cards, so long words still fit. */
+  .game[data-skin="memory"] section[data-board] { padding-inline: 0.25rem; }
+}
+.memory-card[data-face="down"] .card-text { font-family: var(--display); font-size: clamp(1.8rem, 4vw, 2.8rem); }
+.memory-card[data-face="up"], .memory-card[data-face="up"]:hover { background: var(--surface); color: var(--text); }
+.memory-card[data-face="matched"], .memory-card[data-face="matched"]:hover { background: var(--tint); border-style: dashed; color: var(--green-dark); cursor: default; }
+.memory-card.picture .card-text { font-size: clamp(2.4rem, 7vw, 4.5rem); line-height: 1.1; }
+.memory-card[data-face="up"] { animation: card-turn 0.22s ease-out; }
+.memory-card[data-face="matched"] { animation: card-pop 0.45s ease-out; }
+.memory-card.miss, .memory-card.miss:hover { border: 3px solid var(--error, #b3261e); animation: card-turn 0.22s ease-out, card-shake 0.35s 0.22s; }
+.scores strong.scored { animation: card-pop 0.6s ease-out; }
+@keyframes card-turn { from { transform: rotateY(90deg); } }
+@keyframes card-pop { 40% { transform: scale(1.12); } }
+@keyframes card-shake { 25% { transform: translateX(-0.35rem); } 75% { transform: translateX(0.35rem); } }
+@media (prefers-reduced-motion: reduce) { .memory-card, .scores strong { animation: none !important; } }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 0.5rem; min-height: 16rem; margin-bottom: 1rem; padding: 1.5rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); text-align: center; }
+.stage p { margin: 0; }
+.timer { font-family: var(--display); font-size: clamp(2rem, 6vw, 3.5rem); color: var(--muted); font-variant-numeric: tabular-nums; }
+.hot-word { font-family: var(--display); font-size: clamp(2.8rem, 12vw, 8rem); font-weight: 700; line-height: 1.1; color: var(--green-dark); justify-self: stretch; overflow-wrap: normal; }
+.hot-meaning { font-size: clamp(1.2rem, 3vw, 2rem); color: var(--muted); }
+.hot-word.blanks { white-space: pre-wrap; letter-spacing: 0.04em; font-size: clamp(2rem, 6vw, 3.5rem); }
+.hot-answer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; width: 100%; }
+.hot-answer input { flex: 1 1 12rem; min-width: 0; max-width: 22rem; min-height: 3.25rem; padding: 0.5rem 1rem; border: 2px solid var(--control-border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: 1.25rem; }
+
+/* Unscramble: letter boxes above, letter tiles below. */
+.slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.75rem; font-family: var(--display); font-size: clamp(1.6rem, 6vw, 3.5rem); font-weight: 700; text-transform: uppercase; color: var(--green-dark); }
+.slot-word { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 0.2rem; }
+.slot { display: inline-grid; place-items: center; width: 1.1em; height: 1.35em; border-bottom: 0.12em solid var(--control-border); line-height: 1; }
+.slots.solved .slot { border-color: var(--green); }
+.slots.wrong .slot { border-bottom-style: dotted; color: var(--muted); }
+.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.tile { width: clamp(3rem, 8vw, 5rem); height: clamp(3rem, 8vw, 5rem); padding: 0; font-family: var(--display); font-size: clamp(1.5rem, 4vw, 2.6rem); text-transform: uppercase; touch-action: manipulation; }
+.tile[aria-disabled="true"], .tile[aria-disabled="true"]:hover { background: var(--tint); color: transparent; border: 2px dashed var(--border); cursor: default; }
+
+/* Solo practice: one question at a time, in a narrow column that works on a phone. */
+.practice { max-width: 34rem; margin-inline: auto; }
+.practice-top { display: flex; align-items: center; gap: 0.75rem; min-height: 1.7em; font-weight: 600; }
+.practice-top progress { flex: 1; height: 0.9rem; accent-color: var(--green); }
+.practice h2 { margin-top: 1rem; font-size: 1.2rem; }
+.practice-word { min-height: 1.2em; margin-block: 0.25rem 0.75rem; font-family: var(--display); font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 700; color: var(--green-dark); overflow-wrap: anywhere; }
+.practice-options { display: grid; gap: 0.6rem; margin-block: 0.75rem; }
+.practice-option { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.5rem 1rem; border: 2px solid var(--control-border); border-radius: var(--radius); background: var(--surface); font-size: 1.15rem; cursor: pointer; }
+.practice-option:has(input:checked) { border-color: var(--green); background: var(--tint); }
+.practice-option:focus-within { outline: 3px solid var(--green-dark); outline-offset: 2px; }
+.practice-option input { accent-color: var(--green); }
+.practice-type { display: grid; gap: 0.25rem; margin-block: 0.75rem; font-weight: 600; }
+.practice-type input { min-height: 3.25rem; padding: 0.5rem 1rem; border: 2px solid var(--control-border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: 1.25rem; }
+.practice-feedback:not(:empty) { margin-block: 0.75rem; padding: 0.75rem 1rem; border: 3px solid var(--green); border-radius: var(--radius); background: var(--tint); font-weight: 600; font-size: 1.15rem; }
+.practice-feedback[data-result="wrong"] { border-color: var(--error, #b3261e); }
+
+/* While playing, the introduction leaves the screen so the whole board fits on a projector. */
+.game.playing { padding-block: 1rem; }
+.game.playing .lead, .game.playing .game-back { display: none; }
+.game.playing h1 { font-size: 1.3rem; margin-bottom: 0.6rem; }
+.game.playing .scores li { display: flex; align-items: center; justify-content: center; gap: 0.75rem; padding-block: 0.15rem; }
+.game.playing .scores strong { font-size: 2rem; }
+
+@media (min-width: 48rem) {
+  /* Cards keep a card-like shape on wide monitors instead of stretching into strips. */
+  .memory-cards { --card-height: clamp(4rem, calc((100dvh - 19rem) / var(--rows, 4)), 14rem); grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr)); max-width: calc(var(--columns, 4) * var(--card-height) * 1.6); margin-inline: auto; }
+  .memory-card { min-height: var(--card-height); }
+}
+
+/* On a phone the button follows the player instead of sitting above the cards. */
+@media (max-width: 47.99rem) {
+  .game [data-next]:not([hidden]) { position: fixed; inset: auto 1rem 1rem; z-index: 5; box-shadow: var(--shadow); }
+  body:has(.game:not([data-skin="runner"], [data-skin="builder"]) [data-next]:not([hidden])) .site-footer { padding-bottom: 6rem; }
+  .game:is([data-skin="runner"], [data-skin="builder"]) [data-next]:not([hidden]) { position: static; }
+}
+.game [data-next]:disabled { opacity: 1; filter: brightness(0.75); }
+
+.game:fullscreen { max-width: none; width: 100%; padding: 2rem; overflow: auto; background: var(--bg); }
+.game:fullscreen > * { max-width: 72rem; margin-inline: auto; }
+.game:fullscreen .lead { display: none; }
+
+/* Game boards use the same dark palette in both themes. Each game sets only --accent, the color of its words. */
+.game[data-skin] { --accent: #f9dc8c; }
+.game[data-skin="hot-seat"] { --accent: #ffd2a6; }
+.game[data-skin="unscramble"] { --accent: #bdebd2; }
+.game[data-skin="practice"] { --accent: #cfe6f5; }
+
+.game[data-skin] :is([data-intro], [data-setup], [data-board]) {
+  color-scheme: dark;
+  --ink: #10281c; --paper: #fbf8ee; --chalk-yellow: #f9dc8c;
+  --text: #f4f7f2; --muted: #c5d8cb; --surface: rgb(0 0 0 / 0.18); --tint: rgb(255 255 255 / 0.09);
+  --green: var(--chalk-yellow); --green-dark: var(--accent); --on-green: var(--ink);
+  --border: rgb(255 255 255 / 0.16); --control-border: rgb(255 255 255 / 0.42); --error: #ffb4a8; --focus: #ffffff;
+  padding: clamp(0.75rem, 2.5vw, 1.5rem); border: 1px solid rgb(255 255 255 / 0.12); border-radius: 1.25rem;
+  background: linear-gradient(165deg, #25533d, #17382a); color: var(--text); box-shadow: 0 12px 32px rgb(9 30 20 / 0.28);
+}
+.game[data-skin] :is([data-setup], [data-board]) button.secondary { color: var(--text); }
+.game[data-skin] :is([data-intro], [data-setup], [data-board]) button:not(.secondary, .memory-card) { box-shadow: 0 3px 0 rgb(0 0 0 / 0.28); }
+.game[data-skin] :is([data-setup], [data-board]) button:active:not([aria-disabled="true"]) { translate: 0 2px; }
+.game[data-skin] select option { background: var(--ink); color: #fff; }
+.timer.urgent { color: var(--error); }
+
+/* Memory cards: face down, face up, missed and matched. */
+.game[data-skin="memory"] .memory-card { box-shadow: 0 4px 0 rgb(0 0 0 / 0.28); }
+.game[data-skin="memory"] .memory-card[data-face="down"] { background: #a8d5ba; border-color: #cfeadb; color: var(--ink); }
+.game[data-skin="memory"] .memory-card[data-face="down"]:hover { background: #c3e4d0; }
+.game[data-skin="memory"] .memory-card[data-face="up"], .game[data-skin="memory"] .memory-card[data-face="up"]:hover { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.game[data-skin="memory"] .memory-card[data-face="up"].miss { border-color: #d9664f; }
+.game[data-skin="memory"] .memory-card[data-face="matched"], .game[data-skin="memory"] .memory-card[data-face="matched"]:hover { background: var(--chalk-yellow); border: 3px solid var(--paper); color: var(--ink); }
+
+/* Letter tiles are paper squares. */
+.game[data-skin="unscramble"] .tile { background: var(--paper); border-color: var(--paper); color: var(--ink); box-shadow: 0 4px 0 #9fbdab; }
+.game[data-skin="unscramble"] .tile:hover { background: var(--chalk-yellow); }
+.game[data-skin="unscramble"] .tile[aria-disabled="true"] { background: var(--surface); border-color: var(--border); color: transparent; box-shadow: none; }
+
+.game-setup label { grid-template-columns: minmax(0, 1fr); }
+
+/* How to play: every game opens on it, and it can be read again during the match. */
+.game-intro[data-intro]:not([hidden]) ~ form.game-setup { display: none; }
+.game-intro h2 { margin-top: 0; }
+.game-goal { font-size: 1.15rem; }
+.game-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.75rem; margin: 1rem 0 1.25rem; padding: 0; list-style: none; counter-reset: step; }
+.game-steps li { min-width: 0; overflow-wrap: anywhere; padding: 0.75rem 0.9rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); counter-increment: step; }
+.game-steps li::before { content: counter(step); display: grid; place-items: center; width: 2rem; height: 2rem; margin-bottom: 0.5rem; border-radius: 50%; background: var(--green); color: var(--on-green); font-weight: 700; }
+.game-help { max-width: min(34rem, 92vw); padding: 1.25rem 1.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.game-help::backdrop { background: rgb(5 18 12 / 0.7); }
+.game-help h2 { margin-top: 0; }
+
+/* Two levels of buttons: the move is large and central, the match controls are small and below. */
+.game .main-actions { justify-content: center; }
+.game[data-skin] .main-actions button { min-width: 10rem; min-height: 3.5rem; justify-content: center; font-size: 1.25rem; }
+.game .game-tools { justify-content: center; gap: 0.5rem; margin-top: 0.75rem; }
+.game [data-board] > .main-actions + .game-tools { padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.game[data-skin] .game-tools :is(button, a.button) { min-height: 2.5rem; padding: 0.3rem 0.9rem; border-width: 1px; border-color: var(--border); font-size: 0.9rem; box-shadow: none; }
+.game[data-skin] [data-board] .game-tools a.button { color: var(--text); }
+.hot-howto { max-width: 28ch; font-size: clamp(1.1rem, 2.4vw, 1.5rem); color: var(--muted); }
+
+/* Projectors and small laptops: the introduction and its button fit without scrolling. */
+@media (min-width: 48rem) and (max-height: 52rem) {
+  .game:not(.playing) { padding-block: 0.75rem; }
+  .game:not(.playing) h1 { margin-bottom: 0.4rem; font-size: 1.6rem; }
+  .game-back { margin: 0; }
+  .game-intro h2 { margin-bottom: 0.25rem; font-size: 1.35rem; }
+  .game-intro p { margin-block: 0.25rem; }
+  .game-steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: 0.5rem; margin-block: 0.6rem 0.75rem; }
+  .game-steps:has(> :nth-child(6)) { grid-template-columns: repeat(3, 1fr); }
+  .game-steps li { padding: 0.5rem 0.7rem; }
+  .game-steps li::before { margin-bottom: 0.25rem; }
+}
+
+/* Chalk Dash: three lanes on the board, the hero on the left and paper words coming from the right. */
+.game[data-skin="runner"] { --accent: #bfe7f0; }
+.runner-hud { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; min-height: 1.7em; margin: 0; font-weight: 700; }
+.runner-lives { font-size: 1.5rem; line-height: 1.1; color: var(--error); letter-spacing: 0.1em; }
+.runner-prompt { min-height: 2.6em; margin-block: 0 0.4rem; font-family: var(--display); font-size: clamp(1.2rem, 3.4vw, 2.2rem); font-weight: 700; line-height: 1.3; text-align: center; color: var(--green-dark); }
+.runner-track { position: relative; height: clamp(13.5rem, 44vh, 26rem); margin-bottom: 0.75rem; overflow: clip visible; border: 1px solid var(--border); border-radius: var(--radius); background: rgb(0 0 0 / 0.22); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.runner-lane { position: absolute; inset-inline: 0; top: calc(var(--row) * 100% / 3); height: calc(100% / 3); cursor: pointer; }
+.runner-lane.current { background: var(--tint); }
+.runner-lane::after { content: ""; position: absolute; inset: auto -2.5rem 0.2rem 0; height: 3px; background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.3) 0 1.25rem, transparent 1.25rem 2.5rem); }
+.runner-track.running .runner-lane::after { animation: runner-ground 0.5s linear infinite; }
+.runner-word { position: absolute; left: 0; top: 50%; max-width: 44%; padding: 0.25rem 0.5rem; border-radius: 0.6rem; background: var(--paper); color: var(--ink); box-shadow: 0 3px 0 #9fbdab; font-family: var(--display); font-size: clamp(1rem, 3vw, 1.8rem); font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: normal; }
+.runner-word:empty { display: none; }
+.runner-word.right { background: var(--chalk-yellow); outline: 3px solid var(--paper); }
+.runner-word.wrong { background: #ffd9d2; outline: 3px solid #d9664f; }
+.runner-eraser { position: absolute; left: 0; top: 0.4rem; bottom: 0.4rem; display: grid; place-items: center; width: clamp(2.25rem, 6vw, 3.5rem); border-radius: 0.6rem; border-right: 0.6rem solid #9a6a3f; background: repeating-linear-gradient(0deg, #e8b4a0 0 0.5rem, #dba28c 0.5rem 1rem); color: var(--ink); font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; writing-mode: vertical-rl; }
+.runner-hero { position: absolute; z-index: 2; left: 0.3rem; top: calc((var(--row, 1) + 0.5) * 100% / 3); width: clamp(2.5rem, 8vw, 4.5rem); transform: translateY(-50%); cursor: pointer; transition: top 0.12s ease-out, translate 0.15s ease-out, scale 0.15s ease-out; }
+.runner-hero svg { display: block; width: 100%; height: auto; }
+.runner-hero.jumping { translate: 0 -40%; scale: 1.3; filter: drop-shadow(0 0.9rem 0.3rem rgb(0 0 0 / 0.45)); }
+.runner-leg { transform-origin: 24px 46px; }
+.runner-track.running .runner-leg { animation: runner-step 0.22s ease-in-out infinite alternate; }
+.runner-track.running .runner-leg.other { animation-direction: alternate-reverse; }
+.runner-track:is(.paused, .over) :is(.runner-word, .runner-eraser) { visibility: hidden; }
+.runner-banner { position: absolute; z-index: 3; inset: 0; display: grid; place-items: center; margin: 0; padding: 1rem; background: rgb(0 0 0 / 0.35); font-family: var(--display); font-size: clamp(1.5rem, 4vw, 2.6rem); font-weight: 700; text-align: center; pointer-events: none; }
+.runner-time { margin-bottom: 0.75rem; }
+.game[data-skin="runner"] .runner-moves button { flex: 1 1 5rem; min-width: max-content; max-width: 14rem; padding-inline: 0.4rem; white-space: nowrap; touch-action: manipulation; }
+.game[data-skin="runner"] .runner-moves [data-jump]:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
+:is(.runner-review, .builder-review):not([hidden]) { margin-top: 1rem; text-align: center; }
+.runner-review ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.25rem; margin: 0; padding: 0; list-style: none; }
+@keyframes runner-ground { to { translate: -2.5rem 0; } }
+@keyframes runner-step { from { rotate: -28deg; } to { rotate: 28deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .runner-track .runner-lane::after, .runner-track .runner-leg { animation: none !important; }
+  .runner-hero { transition: none; }
+}
+
+/* Word Workshop: the word being written above a tray of paper letters. */
+.game[data-skin="builder"] { --accent: #f6d3c4; }
+.builder-word { justify-self: stretch; min-height: 1.5em; border-bottom: 3px dashed var(--border); font-family: var(--display); font-size: clamp(1.7rem, 7vw, 3.5rem); font-weight: 700; line-height: 1.4; letter-spacing: 0.06em; text-transform: uppercase; color: var(--green-dark); overflow-wrap: anywhere; }
+.game[data-skin="builder"] .tile { width: clamp(2.6rem, 8vw, 5rem); height: clamp(2.6rem, 8vw, 5rem); background: var(--paper); border-color: var(--paper); color: var(--ink); box-shadow: 0 4px 0 #9fbdab; touch-action: manipulation; }
+.game[data-skin="builder"] .tile:hover { background: var(--chalk-yellow); }
+.game[data-skin="builder"] .tile[aria-disabled="true"] { background: var(--surface); border: 2px dashed var(--border); box-shadow: none; cursor: default; }
+.game[data-skin="builder"] .tile[aria-disabled="true"] { color: var(--muted); opacity: 0.55; }
+/* On phones the letters sit in two balanced rows, with bigger targets. */
+@media (max-width: 30rem) {
+  .game[data-skin="builder"] .tile { width: 3.2rem; height: 3.2rem; }
+  .game[data-skin="builder"] .tiles { max-width: calc(4 * 3.2rem + 3 * 0.5rem); margin-inline: auto; }
+  .game[data-skin="builder"] .tiles:has(> :nth-child(9)) { max-width: calc(5 * 3.2rem + 4 * 0.5rem); }
+}
+.builder-goal { display: grid; gap: 0.25rem; justify-self: stretch; font-weight: 600; }
+.game[data-skin="builder"] .builder-moves button { flex: 1 1 6rem; min-width: 0; max-width: 14rem; padding-inline: 0.5rem; }
+.builder-found { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+.builder-found li { padding: 0.1rem 0.8rem; border-radius: 2rem; background: var(--paper); color: var(--ink); font-weight: 600; animation: card-pop 0.45s ease-out; }
+.builder-found li.secret { background: var(--chalk-yellow); }
+@media (prefers-reduced-motion: reduce) { .builder-found li { animation: none; } }
+
+
+/* While a match is on a small screen, everything it needs stays in view without scrolling. */
+@media (max-width: 30rem) and (orientation: portrait), (orientation: landscape) and (max-height: 32rem) {
+  .game.playing { padding-block: 0.25rem; }
+  .game.playing h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .game.playing .scores { flex-wrap: nowrap; gap: 0.4rem; margin-bottom: 0.3rem; }
+  .game.playing .scores li { flex: 1; flex-direction: row; min-width: 0; gap: 0.4rem; padding-inline: 0.4rem; }
+  .game.playing .scores strong { font-size: 1.5rem; }
+  .game.playing .game-status { margin-bottom: 0.3rem; font-size: 1.05rem; }
+  .game.playing .stage { min-height: 0; gap: 0.3rem; margin-bottom: 0.4rem; padding: 0.6rem 0.5rem; }
+  .game.playing .actions { gap: 0.35rem; margin: 0; }
+  .game.playing[data-skin] .main-actions button { flex: 1 1 7rem; min-width: 0; min-height: 2.75rem; padding: 0.25rem 0.6rem; font-size: 1rem; }
+  .game.playing .game-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0.4rem; }
+  .game.playing[data-skin] .game-tools :is(button, a.button) { justify-content: center; min-width: 0; text-align: center; line-height: 1.2; white-space: normal; }
+  .game.playing[data-skin] .game-tools :is(button, a.button) { min-height: 2.25rem; padding: 0.2rem 0.6rem; font-size: 0.8rem; }
+  .game.playing .runner-prompt { min-height: 0; margin-bottom: 0.25rem; }
+  .game.playing .runner-track { height: clamp(11rem, 36vh, 20rem); margin-bottom: 0.4rem; }
+}
+
+@media (max-width: 30rem) {
+  .game.playing .scores li { flex-wrap: wrap; gap: 0 0.4rem; padding-inline: 0.25rem; }
+  .game.playing .scores strong { white-space: nowrap; }
+}
+
+/* A phone lying down is wide and very short: the board on the left, score and buttons on the right. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .game.playing [data-board]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) min(13rem, 42vw); grid-template-rows: repeat(7, min-content) 1fr; align-content: start; column-gap: 0.6rem; padding: 0.5rem; }
+  .game.playing [data-board] > * { grid-column: 2; min-width: 0; }
+  @media (max-height: 23rem) {
+    .game.playing[data-skin] [data-board] .actions :is(button, a.button) { min-height: 2.25rem; }
+  }
+  .game.playing [data-board] > :is(.stage, .memory-cards, .runner-track) { grid-column: 1; grid-row: 1 / -1; align-self: start; margin: 0; }
+  .game.playing [data-board] > .game-tools { padding-top: 0.35rem; }
+  .game.playing .scores { flex-wrap: wrap; }
+  .game.playing .scores li { flex-basis: 5rem; flex-direction: column; gap: 0; padding-block: 0; font-size: 0.85rem; }
+  .game.playing .scores strong { font-size: 1.3rem; }
+  .game.playing [data-board] > .actions { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+  .game.playing[data-skin] [data-board] .actions :is(button, a.button) { justify-content: center; min-width: 0; max-width: none; min-height: min(2.5rem, 12.5vh); padding: 0.15rem 0.3rem; font-size: min(0.8rem, 4vh); line-height: 1.2; white-space: normal; text-align: center; }
+  .game.playing .builder-found { gap: 0.2rem; margin: 0; font-size: 0.85rem; }
+  .game.playing [data-board] > .actions { gap: 0.25rem; }
+  .game.playing .runner-lives { font-size: min(1.1rem, 5.5vh); }
+  .game.playing .runner-hud { min-height: 0; }
+
+  .game.playing [data-board] > .stage { min-height: calc(100dvh - 2rem); align-content: center; }
+  .game.playing .slots { font-size: 1.8rem; }
+  .game.playing .hot-word { font-size: clamp(2rem, 10vh, 3rem); }
+  .game.playing[data-skin] .tile { width: 2.75rem; height: 2.75rem; font-size: 1.4rem; }
+  .game.playing .builder-word { font-size: 1.6rem; }
+  .game.playing .timer { font-size: 1.8rem; line-height: 1.1; }
+
+  .game.playing .memory-cards { --card-height: calc((100dvh - 3.5rem) / var(--rows, 4)); grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr)); gap: 0.35rem; width: 100%; max-width: none; }
+  .game.playing .memory-cards .memory-card { min-height: var(--card-height); padding: 0.2rem; font-size: min(0.95rem, 4.25vh); }
+  /* On a small phone lying down the cards take width from the buttons and from their own margins. */
+  @media (max-width: 42rem) {
+    .game.playing[data-skin="memory"] [data-board]:not([hidden]) { grid-template-columns: minmax(0, 1fr) min(10rem, 28.2vw); column-gap: min(0.35rem, 6px); padding: min(0.25rem, 4px); }
+    .container:has(> .game.playing[data-skin="memory"]) { width: calc(100% - min(2rem, 32px)); }
+    .game.playing .memory-cards { gap: min(0.2rem, 3px); }
+    .game.playing .memory-cards .memory-card { padding: 0; border-width: 1px; font-size: min(0.8rem, 2.3vw); line-height: 1.1; }
+    .game.playing[data-skin="memory"] .scores li { padding-inline: 0; font-size: min(0.85rem, 2.8vw); }
+  }
+
+  .game.playing [data-board].over > :is(.scores, .game-status) { grid-column: 1; }
+  .game.playing [data-board].over > .game-tools { grid-row: 1 / -1; align-self: start; padding-top: 0; }
+  .game.playing [data-board].over .scores:has(li:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Three or four teams sit in one line, or the buttons under them would leave the screen. */
+  .game.playing[data-skin="runner"] .scores:has(li:nth-child(3)) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.2rem; }
+  .game.playing[data-skin="runner"] .scores:has(li:nth-child(3)) li { padding-inline: 0; border-width: 2px; font-size: min(0.7rem, 2.1vw); }
+  .game.playing[data-skin="runner"] .scores:has(li:nth-child(3)) strong { font-size: min(1.1rem, 6vh); }
+  .game.playing[data-skin="runner"] .scores:has(li:nth-child(3)) li[aria-current] span::before { content: none; }
+  .game.playing[data-skin="runner"] [data-board] > .game-tools { padding-top: 0; }
+  @media (max-height: 22rem) {
+    .game.playing[data-skin="runner"] [data-board] > .runner-moves { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .game.playing[data-skin="runner"] [data-board] > .runner-moves button { padding-inline: 0.1rem; }
+  }
+  .game.playing[data-skin="runner"] .scores { margin-bottom: 0.1rem; }
+
+  /* Chalk Dash keeps the word to catch right above the lanes. */
+  .game.playing [data-board] > .runner-prompt { grid-column: 1; grid-row: 1 / -1; align-self: start; min-height: 0; margin: 0; font-size: clamp(0.85rem, 2.4vw, 1.1rem); line-height: 1.15; }
+  .game.playing [data-board] > .runner-track { grid-row: 1 / -1; align-self: start; margin-top: 3.9rem; height: calc(100dvh - 6rem); }
+  .game.playing .runner-word { max-width: 58%; padding-block: 0.1rem; font-size: min(1.8rem, 3vw); line-height: 1; }
+  .game.playing .runner-banner { padding: 0.4rem; font-size: min(2.6rem, 4.5vw, 9vh); }
+
+  /* Solo practice: the question on one side and the answers on the other. */
+  .game.playing [data-board].practice:not([hidden]) { display: block; max-width: none; }
+  .game.playing .practice form:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 0.75rem; align-content: start; }
+  .game.playing .practice form > * { grid-column: 1; margin: 0 0 0.35rem; }
+  .game.playing .practice form > :is(.practice-options, .practice-type) { grid-column: 2; grid-row: 1 / span 3; gap: 0.35rem; align-content: start; }
+  .game.playing .practice h2 { margin: 0 0 0.25rem; font-size: 1rem; }
+  .game.playing .practice-word { margin: 0; font-size: 1.8rem; }
+  .game.playing .practice-option { min-height: 2.75rem; padding-block: 0.25rem; font-size: 1rem; }
+  .game.playing .practice-feedback:not(:empty) { margin-block: 0.35rem; padding: 0.35rem 0.75rem; font-size: 1rem; }
+}
+
+/* The curriculum block sits under the game and steps aside during a match. */
+.game-skills { margin-bottom: 2rem; }
+.game.playing ~ .game-skills { display: none; }

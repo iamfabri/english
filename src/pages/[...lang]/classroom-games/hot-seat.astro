@@ -1,0 +1,353 @@
+---
+import GameSetup from '../../../components/GameSetup.astro';
+import GameRules from '../../../components/GameRules.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { games } from '../../../lib/games/catalog';
+import { langOf, langPaths, pageUrl, translator } from '../../../lib/i18n';
+import { getVocabularyThemes } from '../../../lib/games/themes';
+import '../../../styles/games.css';
+import GameSkills from '../../../components/GameSkills.astro';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const themes = await getVocabularyThemes(lang);
+const title = t('Hot Seat', games.find((item) => item.id === 'hot-seat')!.en.title);
+const description = t(
+  'Hot Seat: em equipes, um aluno de costas adivinha a palavra em inglês pelas dicas; sozinho, você digita a palavra contra o relógio.',
+  'Hot Seat: in teams, one player faces away and guesses the English word from clues. On your own, you type the word against the clock.',
+);
+---
+
+<Layout section="classroom-games" title={title} description={description}>
+  <div class="container block game" data-game data-skin="hot-seat">
+    <p class="game-back"><a href={pageUrl(lang, 'classroom-games/')} lang="en">← Games</a></p>
+    <h1 lang="en">{title}</h1>
+    <GameRules
+      intro={t(
+        '“Hot seat” é a “cadeira quente”, a berlinda: quem senta nela precisa adivinhar. Não é a batata quente.',
+        'If you are in the “hot seat”, all eyes are on you and you have to come up with the answer. Here, you have to guess.',
+      )}
+      goal={t('fazer o colega adivinhar o máximo de palavras antes de o tempo acabar.', 'get your teammate to guess as many words as possible before the time runs out.')}
+      steps={t(
+        [
+          'Divida a turma em equipes. Um aluno da equipe da vez senta de costas para o telão.',
+          'Aperte “Mostrar a palavra”: a turma vê a palavra, menos ele, e o relógio começa.',
+          'A equipe dá dicas em inglês, sem falar a palavra nem traduzir. Para “bedroom”: “You sleep in this room.”',
+          'Acertou? Aperte “Acertou” e vem outra. Travou? Aperte “Pular”.',
+          'Acabou o tempo, é a vez da outra equipe. Em turmas iniciantes, o professor pode liberar uma dica em português.',
+          'Vai jogar sozinho? Escolha “Sozinho”: o jogo mostra a tradução e a primeira letra, e você digita a palavra antes de o tempo acabar.',
+        ],
+        [
+          'Split the class into teams. One player from the team sits with their back to the screen.',
+          'Press “Show the word”: everyone but that player sees it, and the clock starts.',
+          'The team gives clues in English without saying the word. For “bedroom”: “You sleep in this room.”',
+          'Guessed it? Press “Got it” for the next word. Stuck? Press “Skip”.',
+          'When the time is up, it is the next team’s turn. With beginners, the teacher may allow a clue in the class’s own language.',
+          'Playing on your own? Choose “On my own”: you see the meaning and the first letter, and type the word before the time runs out.',
+        ],
+      )}
+    />
+
+    <GameSetup themes={themes} solo>
+      <label>
+        {t('Tempo por vez', 'Time per turn')}
+        <select name="seconds">
+          <option value="30">{t('30 segundos', '30 seconds')}</option>
+          <option value="60" selected>{t('60 segundos', '60 seconds')}</option>
+          <option value="90">{t('90 segundos', '90 seconds')}</option>
+        </select>
+      </label>
+      <label class="game-check" data-translation>
+        <input type="checkbox" name="translation" />
+        {t('Mostrar a tradução', 'Show the meaning')}
+      </label>
+    </GameSetup>
+
+    <section data-board hidden aria-label={t('Partida', 'Game')}>
+      <ol class="scores" data-scores aria-label={t('Placar', 'Scores')}></ol>
+      <p class="game-status" role="status" data-status></p>
+
+      <div class="stage">
+        <p class="timer" role="timer" data-timer></p>
+        <p class="hot-word" lang="en" data-word></p>
+        <p class="hot-meaning" data-meaning aria-live="polite"></p>
+        <p class="hot-howto" data-howto></p>
+        <form class="hot-answer" data-answer autocomplete="off" hidden>
+          <input type="text" name="typed" lang="en" spellcheck="false" autocapitalize="off" aria-label={t('Sua resposta em inglês', 'Your answer in English')} />
+          <button type="submit">{t('Conferir', 'Check')}</button>
+        </form>
+      </div>
+
+      <div class="actions main-actions">
+        <button type="button" data-start>▶ {t('Mostrar a palavra', 'Show the word')}</button>
+        <button type="button" data-correct hidden>✓ {t('Acertou!', 'Got it!')} +1</button>
+        <button type="button" class="secondary" data-hint hidden>{t('Dica', 'Hint')}</button>
+        <button type="button" class="secondary" data-skip hidden>↷ {t('Pular', 'Skip')}</button>
+        <button type="button" data-next hidden>{t('Próxima equipe', 'Next team')} →</button>
+      </div>
+      <div class="actions game-tools">
+        <button type="button" class="secondary" data-finish>{t('Encerrar jogo', 'End game')}</button>
+        <a class="button secondary" href={pageUrl(lang, 'classroom-games/')}>← {t('Voltar aos jogos', 'Back to the games')}</a>
+        <button type="button" class="secondary" data-help>{t('Como jogar', 'How to play')}</button>
+        <button type="button" class="secondary" data-restart>{t('Nova partida', 'New game')}</button>
+        <button type="button" class="secondary" data-music>{t('Música: ligada', 'Music: on')}</button>
+        <button type="button" class="secondary" data-fullscreen hidden>{t('Tela cheia', 'Full screen')}</button>
+      </div>
+    </section>
+  </div>
+  <GameSkills game="hot-seat" />
+</Layout>
+
+<script>
+  import { correct, currentWord, hasClue, hotSeatWords, isTypedRight, mask, newMatch, nextTeam, secondsLeft, skip, type HotSeatState } from '../../../lib/games/hot-seat';
+  import { clientLang, translator } from '../../../lib/i18n';
+  import { createSoundtrack } from '../../../lib/games/music';
+  import { winners } from '../../../lib/games/shared';
+  import { enableFullscreen, enableMusic, finalResult, fitText, holdBack, pairsFor, renderScores, teamName, writeStatus } from '../../../lib/games/ui';
+
+  const game = document.querySelector<HTMLElement>('[data-game]')!;
+  const form = game.querySelector<HTMLFormElement>('[data-setup]')!;
+  const board = game.querySelector<HTMLElement>('[data-board]')!;
+  const part = <T extends HTMLElement = HTMLButtonElement>(name: string) => game.querySelector<T>(`[data-${name}]`)!;
+
+  const scores = part<HTMLElement>('scores');
+  const status = part<HTMLElement>('status');
+  const timer = part<HTMLElement>('timer');
+  const word = part<HTMLElement>('word');
+  const meaning = part<HTMLElement>('meaning');
+  const howto = part<HTMLElement>('howto');
+  const [start, right, clue, pass, next, finish] = ['start', 'correct', 'hint', 'skip', 'next', 'finish'].map((name) => part(name));
+  const answer = part<HTMLFormElement>('answer');
+  const typed = answer.querySelector('input')!;
+  const help = part<HTMLDialogElement>('rules');
+
+  let state: HotSeatState;
+  let seconds = 60;
+  let showMeaning = false;
+  let ticking: number | undefined;
+  let endsAt = 0;
+  /** Time left when the clock was stopped to read the rules. */
+  let pausedLeft: number | undefined;
+  /** Solo play: how many letters of the current word are showing. */
+  let shown = 1;
+  const soundtrack = createSoundtrack();
+  const t = translator(clientLang());
+
+  function show(visible: HTMLButtonElement[]) {
+    for (const button of [start, right, clue, pass, next]) button.hidden = !visible.includes(button);
+  }
+
+  const solo = () => state.scores.length === 1;
+  const hits = (count: number) => (count === 1 ? t('1 acerto', '1 word') : t(`${count} acertos`, `${count} words`));
+
+  function showWord() {
+    const { en, pt } = currentWord(state);
+    word.textContent = solo() ? mask(en, shown) : en;
+    word.classList.toggle('blanks', solo());
+    meaning.textContent = showMeaning || solo() ? pt : '';
+    fitText(word, 14);
+  }
+
+  /** Solo play: moves on to another word. */
+  function newWord(change: HotSeatState) {
+    state = change;
+    shown = 1;
+    typed.value = '';
+    showWord();
+    typed.focus({ preventScroll: true });
+  }
+
+  function stopClock() {
+    clearInterval(ticking);
+    ticking = undefined;
+    pausedLeft = undefined;
+    answer.hidden = true;
+    soundtrack.stop();
+  }
+
+  function clearStage() {
+    word.textContent = '';
+    meaning.textContent = '';
+  }
+
+  /** Waiting for the next player to sit down: the word stays hidden. */
+  function waitForPlayer() {
+    stopClock();
+    clearStage();
+    timer.textContent = `${seconds}s`;
+    timer.classList.remove('urgent');
+    status.textContent = solo() ? t('Quando estiver pronto, comece.', 'Start when you are ready.') : t(`Vez da ${teamName(state.team)}.`, `${teamName(state.team)}’s turn.`);
+    howto.textContent = solo()
+      ? t('Aparecem a tradução e a primeira letra. Digite a palavra em inglês.', 'You will see the meaning and the first letter. Type the word.')
+      : t('Quem vai adivinhar senta de costas. A equipe dá as dicas em inglês.', 'The guesser faces away from the screen. The team gives clues in English.');
+    howto.hidden = false;
+    start.textContent = solo() ? t('▶ Começar', '▶ Start') : t('▶ Mostrar a palavra', '▶ Show the word');
+    next.textContent = solo() ? t('Jogar outra rodada', 'Play another round') : t('Próxima equipe →', 'Next team →');
+    renderScores(scores, state.scores, state.team);
+    showStage(true);
+    finish.hidden = false;
+    show([start]);
+    start.focus({ preventScroll: true });
+  }
+
+  function endTurn() {
+    stopClock();
+    soundtrack.timeUp();
+    const made = hits(state.turnPoints);
+    if (solo()) writeStatus(status, t(`Tempo! Você fez ${made}. A palavra era `, `Time’s up! You got ${made}. The word was `), { en: currentWord(state).en }, '.');
+    else status.textContent = t(`Tempo! ${teamName(state.team)} fez ${made} nesta vez.`, `Time’s up! ${teamName(state.team)} got ${made} this turn.`);
+    show([next]);
+    holdBack(next);
+  }
+
+  function runClock(milliseconds: number) {
+    endsAt = Date.now() + milliseconds;
+    soundtrack.start();
+    ticking = window.setInterval(() => {
+      const left = secondsLeft(endsAt, Date.now());
+      timer.textContent = `${left}s`;
+      if (left === 0) endTurn();
+      else if (left <= 10) soundtrack.hurry();
+      timer.classList.toggle('urgent', left <= 10);
+    }, 200);
+  }
+
+  start.addEventListener('click', () => {
+    status.textContent = solo() ? t('Valendo!', 'Go!') : t(`${teamName(state.team)} jogando.`, `${teamName(state.team)} is playing.`);
+    howto.hidden = true;
+    answer.hidden = !solo();
+    if (solo()) {
+      show([clue, pass]);
+      newWord(state);
+    } else {
+      showWord();
+      show([right, pass]);
+      right.focus();
+    }
+    runClock(seconds * 1000);
+  });
+
+  answer.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (ticking === undefined || !typed.value.trim()) return;
+    const pair = currentWord(state);
+    if (isTypedRight(pair, typed.value, state.deck)) {
+      writeStatus(status, t('Isso! ', 'Great! '), { en: pair.en }, ` = ${pair.pt}`);
+      soundtrack.point();
+      newWord(correct(state));
+      renderScores(scores, state.scores, state.team);
+    } else {
+      status.textContent = t('Ainda não. Tente de novo, peça uma dica ou pule.', 'Not yet. Try again, ask for a hint or skip.');
+      soundtrack.miss();
+      typed.select();
+    }
+  });
+
+  clue.addEventListener('click', () => {
+    // The last letter is always left to the player.
+    shown = Math.min(shown + 1, currentWord(state).en.replace(/[^a-z]/gi, '').length - 1);
+    showWord();
+    typed.focus({ preventScroll: true });
+  });
+
+  function pauseClock() {
+    if (ticking === undefined) return;
+    clearInterval(ticking);
+    ticking = undefined;
+    pausedLeft = Math.max(0, endsAt - Date.now());
+    soundtrack.stop();
+  }
+
+  function resumeClock() {
+    if (pausedLeft === undefined) return;
+    runClock(pausedLeft);
+    pausedLeft = undefined;
+  }
+
+  // Reading the rules stops the clock, and so does a locked screen or another tab.
+  part('help').addEventListener('click', pauseClock);
+  help.addEventListener('close', resumeClock);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseClock();
+    else if (!help.open) resumeClock();
+  });
+
+  right.addEventListener('click', () => {
+    state = correct(state);
+    soundtrack.point();
+    renderScores(scores, state.scores, state.team);
+    showWord();
+  });
+
+  pass.addEventListener('click', () => {
+    if (!solo()) {
+      state = skip(state);
+      showWord();
+      return;
+    }
+    writeStatus(status, t('Era ', 'It was '), { en: currentWord(state).en }, '.');
+    newWord(skip(state));
+  });
+
+  next.addEventListener('click', () => {
+    state = solo() ? newMatch(state.deck, 1) : nextTeam(state);
+    waitForPlayer();
+    holdBack(start, 500);
+  });
+
+  function showStage(shown: boolean) {
+    board.querySelector<HTMLElement>('.stage')!.hidden = !shown;
+    board.classList.toggle('over', !shown);
+  }
+
+  finish.addEventListener('click', () => {
+    stopClock();
+    clearStage();
+    timer.textContent = '';
+    const over = t('Fim de jogo!', 'Game over!');
+    status.textContent = solo() ? `${over} ${t('Você fez', 'You got')} ${hits(state.scores[0])}.` : `${over} ${finalResult(state.scores, winners(state.scores))}`;
+    renderScores(scores, state.scores, null);
+    showStage(false);
+    show([]);
+    finish.hidden = true;
+    part('restart').focus();
+  });
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const choice = new FormData(form);
+    seconds = Number(choice.get('seconds'));
+    showMeaning = choice.has('translation');
+    const teams = Number(choice.get('teams'));
+    const words = hotSeatWords(pairsFor(String(choice.get('theme'))));
+    state = newMatch(teams === 1 ? words.filter(hasClue) : words, teams);
+    form.hidden = true;
+    board.hidden = false;
+    game.classList.add('playing');
+    game.scrollIntoView();
+    waitForPlayer();
+  });
+
+  part('restart').addEventListener('click', () => {
+    stopClock();
+    board.hidden = true;
+    form.hidden = false;
+    game.classList.remove('playing');
+    form.querySelector('select')!.focus();
+  });
+
+  // Solo play always shows the translation: it is the clue.
+  const players = form.querySelector<HTMLSelectElement>('[name="teams"]')!;
+  const offerTranslation = () => (part('translation').hidden = players.value === '1');
+  players.addEventListener('change', offerTranslation);
+  offerTranslation();
+  new ResizeObserver(() => {
+    if (word.textContent) fitText(word, 14);
+  }).observe(part('word').parentElement!);
+
+  enableMusic(part('music'), soundtrack, () => ticking !== undefined);
+  enableFullscreen(part('fullscreen'), game);
+  form.querySelector('button')!.disabled = false;
+</script>

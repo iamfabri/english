@@ -1,0 +1,277 @@
+---
+import GameSetup from '../../../components/GameSetup.astro';
+import GameRules from '../../../components/GameRules.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { games } from '../../../lib/games/catalog';
+import { langOf, langPaths, pageUrl, translator } from '../../../lib/i18n';
+import { getVocabularyThemes } from '../../../lib/games/themes';
+import '../../../styles/games.css';
+import GameSkills from '../../../components/GameSkills.astro';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const themes = await getVocabularyThemes(lang);
+const title = t('Memória em inglês', games.find((item) => item.id === 'memory')!.en.title);
+const description = t(
+  'Jogo da memória em inglês, sozinho ou em equipes: junte a palavra à tradução ou à figura, com temas das aulas de vocabulário.',
+  'An English memory game, alone or in teams: match each word with its meaning or picture, using themes from the vocabulary lessons.',
+);
+---
+
+<Layout section="classroom-games" title={title} description={description}>
+  <div class="container block game" data-game data-skin="memory">
+    <p class="game-back"><a href={pageUrl(lang, 'classroom-games/')} lang="en">← Games</a></p>
+    <h1>{title}</h1>
+    <GameRules
+      intro={t(
+        'É o jogo da memória de sempre, só que o par é uma palavra em inglês e o que ela quer dizer.',
+        'It is the classic memory game, except that a pair is an English word and what it means.',
+      )}
+      goal={t('achar mais pares que os outros. Sozinho, achar todos com poucas jogadas.', 'find more pairs than the others. On your own, find them all in as few moves as you can.')}
+      steps={t(
+        [
+          'Escolha o tema, quem joga (sozinho ou equipes) e o tipo de carta: com tradução ou com figura.',
+          'Na sua vez, vire duas cartas.',
+          'Combinou? É ponto, e você joga de novo.',
+          'Não combinou? Olhe bem: as cartas desviram sozinhas e a vez passa.',
+        ],
+        [
+          'Choose the theme, who plays (on your own or in teams) and the kind of card: with the meaning or with a picture.',
+          'On your turn, turn over two cards.',
+          'A match? You score a point and play again.',
+          'No match? Look carefully: the cards turn back on their own and the turn passes.',
+        ],
+      )}
+    />
+
+    <GameSetup themes={themes} solo>
+      <label>
+        {t('Cartas', 'Cards')}
+        <select name="mode">
+          <option value="translation">{t('Inglês e português', 'Word and meaning')}</option>
+          <option value="pictures">{t('Figura e inglês (infantil)', 'Picture and word (for children)')}</option>
+        </select>
+      </label>
+      <label>
+        {t('Pares', 'Pairs')}
+        <select name="pairs">
+          <option value="6">{t('6 pares', '6 pairs')}</option>
+          <option value="8" selected>{t('8 pares', '8 pairs')}</option>
+          <option value="10">{t('10 pares', '10 pairs')}</option>
+        </select>
+      </label>
+    </GameSetup>
+
+    <section data-board hidden aria-label={t('Partida', 'Game')}>
+      <ol class="scores" data-scores aria-label={t('Placar', 'Scores')}></ol>
+      <p class="game-status" role="status" data-status></p>
+      <ul class="memory-cards" data-cards></ul>
+      <div class="actions game-tools">
+        <a class="button secondary" href={pageUrl(lang, 'classroom-games/')}>← {t('Voltar aos jogos', 'Back to the games')}</a>
+        <button type="button" class="secondary" data-help>{t('Como jogar', 'How to play')}</button>
+        <button type="button" class="secondary" data-restart>{t('Nova partida', 'New game')}</button>
+        <button type="button" class="secondary" data-sound>{t('Som: ligado', 'Sound: on')}</button>
+        <button type="button" class="secondary" data-fullscreen hidden>{t('Tela cheia', 'Full screen')}</button>
+      </div>
+    </section>
+  </div>
+  <GameSkills game="memory" />
+</Layout>
+
+<script>
+  import { clientLang, translator } from '../../../lib/i18n';
+  import { createDeck, flip, isMatch, isOver, newGame, settle, type MemoryState } from '../../../lib/games/memory';
+  import { createSoundtrack } from '../../../lib/games/music';
+  import { MIN_PICTURES, picturePairs } from '../../../lib/games/pictures';
+  import { winners } from '../../../lib/games/shared';
+  import { enableFullscreen, enableMusic, finalResult, fitText, pairsFor, playerName, renderScores } from '../../../lib/games/ui';
+
+  /** How long two different cards stay up before they turn back. */
+  const LOOK_TIME = 2500;
+  const t = translator(clientLang());
+  const english = clientLang() === 'en';
+
+  const game = document.querySelector<HTMLElement>('[data-game]')!;
+  const form = game.querySelector<HTMLFormElement>('[data-setup]')!;
+  const board = game.querySelector<HTMLElement>('[data-board]')!;
+  const list = game.querySelector<HTMLElement>('[data-cards]')!;
+  const scores = game.querySelector<HTMLElement>('[data-scores]')!;
+  const status = game.querySelector<HTMLElement>('[data-status]')!;
+  const mode = form.querySelector<HTMLSelectElement>('[name="mode"]')!;
+  const theme = form.querySelector<HTMLSelectElement>('[name="theme"]')!;
+  const sounds = createSoundtrack();
+
+  let state: MemoryState;
+  let pictures = false;
+  let moves = 0;
+  let lastPicked = 0;
+  let turningBack: number | undefined;
+
+  const buttons = () => [...list.querySelectorAll<HTMLButtonElement>('button')];
+  const who = () => playerName(state.team, state.scores.length);
+  const turnOf = () => t(`Vez da ${who()}.`, `${who()}’s turn.`);
+
+  function render() {
+    const missed = state.open.length === 2;
+    buttons().forEach((button, index) => {
+      const card = state.cards[index];
+      const matched = state.matched.includes(index);
+      const faceUp = matched || state.open.includes(index);
+      button.dataset.face = matched ? 'matched' : faceUp ? 'up' : 'down';
+      const label = button.firstElementChild as HTMLElement;
+      label.textContent = faceUp ? card.text : String(index + 1);
+      // On the English site both sides of a pair are in English.
+      button.lang = english ? 'en-GB' : faceUp ? card.lang : 'pt-BR';
+      button.classList.toggle('picture', pictures && faceUp && card.lang === 'pt-BR');
+      // A definition is much longer than a word or a translation.
+      button.classList.toggle('definition', english && !pictures && faceUp && card.lang !== 'en');
+      button.classList.toggle('miss', missed && state.open.includes(index));
+      const name = `${t('Carta', 'Card')} ${index + 1}`;
+      button.setAttribute('aria-label', faceUp ? `${name}: ${card.text}` : `${name}, ${t('virada para baixo', 'face down')}`);
+      button.setAttribute('aria-disabled', String(faceUp));
+    });
+    renderScores(scores, state.scores, isOver(state) ? null : state.team);
+    fitCards();
+  }
+
+  function fitCards() {
+    for (const button of buttons()) fitText(button.firstElementChild as HTMLElement);
+  }
+
+  function finishText() {
+    if (state.scores.length > 1) return `${t('Fim de jogo!', 'Game over!')} ${finalResult(state.scores, winners(state.scores))}`;
+    return t(`Muito bem! Você achou os ${state.scores[0]} pares em ${moves} jogadas.`, `Well done! You found all ${state.scores[0]} pairs in ${moves} moves.`);
+  }
+
+  function turnBack() {
+    if (turningBack === undefined) return;
+    clearTimeout(turningBack);
+    turningBack = undefined;
+    state = settle(state);
+    status.textContent = state.scores.length === 1 ? t('Tente outra vez.', 'Try again.') : turnOf();
+    render();
+  }
+
+  function pick(index: number) {
+    // A second tap on one of the two wrong cards must not choose it again for the next player.
+    if (state.open.length === 2 && state.open.includes(index)) return;
+    // Any other card turns them back at once and counts as the next choice.
+    turnBack();
+    const turned = flip(state, index);
+    if (turned === state) return;
+    state = turned;
+    lastPicked = index;
+
+    if (state.open.length < 2) {
+      status.textContent =
+        state.scores.length === 1 ? t('Escolha a segunda carta.', 'Choose the second card.') : t(`Vez da ${who()}: escolha a segunda carta.`, `${who()}: choose the second card.`);
+      render();
+      return;
+    }
+
+    moves += 1;
+    if (isMatch(state)) {
+      state = settle(state);
+      if (isOver(state)) {
+        status.textContent = finishText();
+        sounds.win();
+      } else {
+        status.textContent =
+          state.scores.length === 1 ? t('Isso! Par certo.', 'Great! That’s a pair.') : t(`Isso! Ponto para a ${who()}, que joga de novo.`, `Great! A point for ${who()}. Play again.`);
+        sounds.point();
+      }
+      render();
+    } else {
+      status.textContent = t('Não formou par. Olhe bem onde elas estão!', 'Not a pair. Remember where they are!');
+      sounds.miss();
+      render();
+      turningBack = window.setTimeout(() => {
+        turnBack();
+        buttons()[lastPicked].focus({ preventScroll: true });
+      }, LOOK_TIME);
+    }
+  }
+
+  /** In picture mode only the themes with enough pictures can be chosen. */
+  function offerThemes() {
+    for (const option of theme.options) {
+      option.disabled = mode.value === 'pictures' && picturePairs(pairsFor(option.value)).length < MIN_PICTURES;
+    }
+    if (theme.selectedOptions[0]?.disabled) theme.value = [...theme.options].find((option) => !option.disabled)!.value;
+  }
+
+  mode.addEventListener('change', offerThemes);
+  // Turning the phone or entering full screen changes the size of the cards.
+  new ResizeObserver(() => {
+    if (!board.hidden) fitCards();
+  }).observe(list);
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const choice = new FormData(form);
+    pictures = mode.value === 'pictures';
+    const words = pairsFor(String(choice.get('theme')));
+    const deck = createDeck(pictures ? picturePairs(words) : words, Number(choice.get('pairs')));
+    clearTimeout(turningBack);
+    turningBack = undefined;
+    moves = 0;
+    state = newGame(deck, Number(choice.get('teams')));
+    scores.replaceChildren();
+    list.replaceChildren(
+      ...deck.map((_, index) => {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'memory-card';
+        button.addEventListener('click', () => pick(index));
+        const label = document.createElement('span');
+        label.className = 'card-text';
+        button.append(label);
+        item.append(button);
+        return item;
+      }),
+    );
+    // Ten pairs use five columns; any other number uses four. A short theme may give fewer cards.
+    const columns = deck.length === 20 ? 5 : 4;
+    list.style.setProperty('--columns', String(columns));
+    list.style.setProperty('--rows', String(Math.ceil(deck.length / columns)));
+    list.style.setProperty('--phone-rows', String(Math.ceil(deck.length / 4)));
+    list.style.setProperty('--narrow-rows', String(Math.ceil(deck.length / 3)));
+    form.hidden = true;
+    board.hidden = false;
+    game.classList.add('playing');
+    game.scrollIntoView();
+    const dealt = deck.length / 2;
+    const short = dealt < Number(choice.get('pairs')) ? t(`Este tema dá só ${dealt} pares. `, `This theme only has ${dealt} pairs. `) : '';
+    status.textContent = short + (state.scores.length === 1 ? t('Escolha uma carta.', 'Choose a card.') : turnOf());
+    render();
+    buttons()[0].focus({ preventScroll: true });
+  });
+
+  game.querySelector('[data-restart]')!.addEventListener('click', () => {
+    clearTimeout(turningBack);
+    turningBack = undefined;
+    board.hidden = true;
+    form.hidden = false;
+    game.classList.remove('playing');
+    form.querySelector('select')!.focus();
+  });
+
+  enableMusic(game.querySelector<HTMLButtonElement>('[data-sound]')!, sounds, () => false, t(['Som: ligado', 'Som: desligado'], ['Sound: on', 'Sound: off']));
+  enableFullscreen(game.querySelector<HTMLButtonElement>('[data-fullscreen]')!, game);
+  offerThemes();
+  form.querySelector('button')!.disabled = false;
+</script>
+
+<style is:global>
+  /* English definitions run to several lines, so their cards use smaller text. */
+  .game .memory-card.definition { font-size: clamp(0.75rem, 1.6vw, 1.2rem); line-height: 1.2; hyphens: manual; }
+  @media (max-width: 30rem) {
+    .game .memory-cards .memory-card.definition { font-size: 0.875rem; line-height: 1.15; }
+  }
+  @media (orientation: landscape) and (max-height: 32rem) {
+    .game.playing .memory-cards .memory-card.definition { font-size: min(0.7rem, 1.74vw, 3.2vh); line-height: 1.05; }
+  }
+</style>

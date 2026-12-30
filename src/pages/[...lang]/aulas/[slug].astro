@@ -1,0 +1,294 @@
+---
+import { render } from 'astro:content';
+import AreaIcon from '../../../components/AreaIcon.astro';
+import Quiz from '../../../components/Quiz.astro';
+import SkillList from '../../../components/SkillList.astro';
+import Worksheet from '../../../components/Worksheet.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { areas } from '../../../lib/areas';
+import { htmlLang, langOf, langPaths, pageUrl, translator } from '../../../lib/i18n';
+import { getPublishedLessons } from '../../../lib/lessons';
+
+export async function getStaticPaths() {
+  const byLang = langPaths().map(async ({ params }) => {
+    const lessons = await getPublishedLessons(undefined, langOf(params.lang));
+    return lessons.map((lesson, index) => ({
+      params: { lang: params.lang, slug: lesson.id },
+      props: {
+        lesson,
+        nextInArea: lessons.slice(index + 1).find((other) => other.data.area === lesson.data.area),
+      },
+    }));
+  });
+  return (await Promise.all(byLang)).flat();
+}
+
+const { lesson, nextInArea } = Astro.props;
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const { title, titleLang, seoTitle, description, level, minutes, exercises, related, skills } = lesson.data;
+const published = await getPublishedLessons(undefined, lang);
+const relatedLessons = related.map((id) => {
+  const found = published.find((other) => other.id === id);
+  if (!found) throw new Error(`${lesson.id}: related lesson "${id}" does not exist or is a draft`);
+  return found;
+});
+const explicitNext = lesson.data.next;
+const next =
+  explicitNext === undefined
+    ? nextInArea
+    : explicitNext === null
+      ? undefined
+      : published.find((other) => other.id === explicitNext);
+if (explicitNext && !next) throw new Error(`${lesson.id}: next lesson "${explicitNext}" does not exist or is a draft`);
+const area = areas.find((item) => item.id === lesson.data.area)!;
+const areaTitle = t(area.title, area.en.title);
+const areaLang = t(area.lang, 'en');
+const { Content, headings } = await render(lesson);
+const sections = [
+  ...headings.filter((heading) => heading.depth === 2),
+  ...(exercises.length > 0 ? [{ slug: 'exercicios', text: t('Exercícios', 'Exercises') }] : []),
+];
+---
+
+<Layout
+  section={area.id}
+  title={seoTitle ?? title}
+  description={description}
+  structuredData={{
+    '@context': 'https://schema.org',
+    '@type': 'LearningResource',
+    name: title,
+    description,
+    inLanguage: htmlLang(lang),
+    teaches: 'English',
+    educationalLevel: `CEFR ${level}`,
+    timeRequired: `PT${minutes}M`,
+    isAccessibleForFree: true,
+    author: { '@type': 'Person', name: 'Fabrício Figueiredo', url: 'https://iamfabri.com/about/' },
+  }}
+  breadcrumbs={[
+    { name: t('Início', 'Home'), path: pageUrl(lang) },
+    { name: areaTitle, path: pageUrl(lang, `${area.id}/`) },
+    { name: title, path: pageUrl(lang, `aulas/${lesson.id}/`) },
+  ]}
+>
+  <header class="page-header paper">
+    <div class="container">
+      <nav aria-label={t('Você está em', 'You are here')}>
+        <ol class="breadcrumb">
+          <li><a href={pageUrl(lang)}>{t('Início', 'Home')}</a></li>
+          <li><a href={pageUrl(lang, `${area.id}/`)} lang={areaLang}>{areaTitle}</a></li>
+          <li aria-current="page" lang={titleLang}>{title}</li>
+        </ol>
+      </nav>
+      <div class="lesson-mark"><AreaIcon area={area.id} /></div>
+      <h1 lang={titleLang}>{title}</h1>
+      <p class="lead">{description}</p>
+      <ul class="chips">
+        <li>{t('Nível', 'Level')} {level}</li>
+        <li>{t('Cerca de', 'About')} {minutes} {t('minutos', 'minutes')}</li>
+        {exercises.length > 0 && <li>{exercises.length} {t('exercícios', 'exercises')}</li>}
+      </ul>
+    </div>
+  </header>
+
+  <div class="container lesson-layout">
+    <aside>
+      <details class="toc" open data-toc>
+        <summary>{t('Nesta aula', 'In this lesson')}</summary>
+        <nav aria-label={t('Nesta aula', 'In this lesson')}>
+          <ol>
+            {sections.map((section) => <li><a href={`#${section.slug}`}>{section.text}</a></li>)}
+          </ol>
+        </nav>
+      </details>
+    </aside>
+
+    <article class="lesson" data-text={lesson.data.area === 'reading' ? lesson.id : undefined}>
+      <Content />
+      {exercises.length > 0 && <Quiz exercises={exercises} />}
+      {exercises.length > 0 && (
+        <p class="actions print-actions"><button type="button" class="secondary" data-print hidden>{t('Imprimir ficha com gabarito', 'Print worksheet with answers')}</button></p>
+      )}
+      {exercises.length > 0 && <Worksheet title={title} level={level} exercises={exercises} />}
+      {lang === 'pt' && <SkillList codes={skills} />}
+      {relatedLessons.length > 0 && (
+        <aside class="related" aria-labelledby="relacionadas">
+          <h2 id="relacionadas">{t('Aulas relacionadas', 'Related lessons')}</h2>
+          <ul>
+            {relatedLessons.map((other) => (
+              <li>
+                <a href={pageUrl(lang, `aulas/${other.id}/`)} lang={other.data.titleLang}>{other.data.title}</a>
+                <span>{t('Nível', 'Level')} {other.data.level}. {other.data.description}</span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
+      <p class="next-step">
+        {next ? (
+          <a class="button" href={pageUrl(lang, `aulas/${next.id}/`)}>{t('Próxima aula', 'Next lesson')}: <span lang={next.data.titleLang}>{next.data.title}</span></a>
+        ) : (
+          <a class="button secondary" href={pageUrl(lang, `${area.id}/`)}>{t('Voltar para', 'Back to')} <span lang={areaLang}>{areaTitle}</span></a>
+        )}
+      </p>
+    </article>
+  </div>
+</Layout>
+
+<script>
+  import { clientLang, translator } from '../../../lib/i18n';
+  import { canSay, isSpeaking, onVoices, sayBritish, stopSpeaking } from '../../../lib/games/voice';
+  import { keepTogether } from '../../../lib/keep-together';
+
+  const t = translator(clientLang());
+  const print = document.querySelector<HTMLButtonElement>('[data-print]');
+  const sheet = document.querySelector<HTMLElement>('[data-worksheet]');
+
+  if (print && sheet) {
+    print.hidden = false;
+    // A reading sheet starts with the words to know and the text the questions are about.
+    const addText = () => {
+      const target = sheet.querySelector('[data-worksheet-text]')!;
+      const text = document.querySelector('.lesson[data-text] > div[lang="en"]');
+      if (!text || target.childElementCount) return;
+      const headingBefore = (node: Element | null) => {
+        while (node && node.tagName !== 'H2') node = node.previousElementSibling;
+        return node;
+      };
+      const textHeading = headingBefore(text)!;
+      const wordsHeading = headingBefore(textHeading.previousElementSibling)!;
+      const words: Element[] = [];
+      for (let node = wordsHeading.nextElementSibling; node && node !== textHeading; node = node.nextElementSibling) {
+        if (node.matches('table, .table-scroll')) words.push(node);
+      }
+      for (const node of [wordsHeading, ...words, textHeading, text]) {
+        const copy = node.cloneNode(true) as Element;
+        copy.removeAttribute('id');
+        copy.querySelectorAll('.say-button').forEach((button) => {
+          if (button.previousSibling?.textContent === ' ') button.previousSibling.remove();
+          button.remove();
+        });
+        target.append(copy);
+      }
+    };
+    print.addEventListener('click', () => {
+      addText();
+      // At the top level of the page, the sheet can be printed with everything else left out.
+      document.body.append(sheet);
+      document.documentElement.classList.add('print-sheet');
+      window.print();
+    });
+    addEventListener('afterprint', () => document.documentElement.classList.remove('print-sheet'));
+  }
+
+  // A wide table scrolls inside its own box, and its rows still fill the width.
+  for (const table of document.querySelectorAll('.lesson table')) {
+    const box = document.createElement('div');
+    box.className = 'table-scroll';
+    table.before(box);
+    box.append(table);
+    box.addEventListener('focusin', (event) => (event.target as Element).scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  }
+
+  // Buttons that read English aloud. The keys match the ones the recordings are filed under.
+  const plain = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+  let last: HTMLButtonElement | undefined;
+
+  /** The last word of what was read, split off so that it can stay on the same line as its button. */
+  function lastWord(node: ChildNode): ChildNode {
+    if (node instanceof Text) {
+      const at = node.data.search(/\S+\s*$/);
+      return at > 0 ? node.splitText(at) : node;
+    }
+    const child = node.lastChild;
+    if (!child) return node;
+    const tail = lastWord(child);
+    if (tail === child && child === node.firstChild) return node;
+    const rest = node.cloneNode(false) as ChildNode;
+    rest.appendChild(tail);
+    node.after(rest);
+    return rest;
+  }
+
+  function addListen(after: ChildNode, label: string, text: string, key = text, lang?: string) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'say-button';
+    button.textContent = '🔊';
+    button.setAttribute('aria-label', label);
+    // Pressing the same button again stops it.
+    button.addEventListener('click', () => {
+      if (last === button && isSpeaking()) return stopSpeaking();
+      last = button;
+      sayBritish(text, key, lang);
+    });
+    after.after(' ', button);
+    const next = button.nextSibling;
+    const mark = next instanceof Text ? (next.data.match(/^[.,;:!?”’")\]]+/)?.[0] ?? '') : '';
+    const space = button.previousSibling!;
+    const tail = lastWord(after);
+    const together = document.createElement('span');
+    together.className = 'keep spoken';
+    (tail as ChildNode).before(together);
+    together.append(tail, space, button);
+    if (mark) {
+      together.append(mark);
+      (next as Text).data = (next as Text).data.slice(mark.length);
+    }
+    // A button that would stay silent is not shown.
+    onVoices(() => (button.hidden = !canSay(text, key)));
+  }
+
+  // Reading texts: every paragraph of the English text can be listened to.
+  const slug = document.querySelector<HTMLElement>('.lesson[data-text]')?.dataset.text;
+  if (slug) {
+    document.querySelectorAll('.lesson div[lang="en"] > p').forEach((paragraph, index) => {
+      const speaker = paragraph.querySelector(':scope > strong:first-child')?.textContent ?? '';
+      // In a script or a chat, the name is shown but not read.
+      const skip = speaker.endsWith(':') && speaker !== 'Subject:' ? speaker.length : 0;
+      const text = plain(paragraph.textContent!.slice(skip));
+      addListen(paragraph.lastChild!, t(`Ouvir ou parar o parágrafo ${index + 1}`, `Play or stop paragraph ${index + 1}`), text, `${slug}#${index}`);
+    });
+  }
+
+  // Each line of a dialogue, read in the voice of its speaker.
+  for (const line of document.querySelectorAll('.lesson li > i[lang="en"]:first-child')) {
+    const speaker = line.querySelector(':scope > strong:first-child');
+    const name = speaker?.textContent?.match(/^(.+):$/)?.[1];
+    if (!name) continue;
+    const text = plain(line.textContent!.slice(speaker!.textContent!.length));
+    addListen(line, t(`Ouvir a fala de ${name}`, `Listen to ${name}’s line`), text, `${name}: ${text}`);
+  }
+
+  // Words and short phrases a lesson marks to be listened to, such as sounds that are easy to mix up.
+  for (const word of document.querySelectorAll('.lesson i.say')) {
+    const text = plain(word.textContent!);
+    addListen(word, t(`Ouvir ${text}`, `Listen to ${text}`), text, `say: ${text}`);
+  }
+
+  // British and American forms side by side, each with its own accent.
+  for (const form of document.querySelectorAll('.lesson td i[lang="en-GB"], .lesson td i[lang="en-US"]')) {
+    const lang = form.getAttribute('lang')!;
+    const text = plain(form.textContent!);
+    const accent = lang === 'en-US' ? t('americano', 'American') : t('britânico', 'British');
+    addListen(form, t(`Ouvir ${text} (${accent})`, `Listen to ${text} (${accent})`), text, `${lang}: ${text}`, lang);
+  }
+
+  // Tables of verb forms: one button reads the three forms.
+  for (const table of document.querySelectorAll('.lesson table')) {
+    const header = table.querySelector('tr')?.textContent ?? '';
+    if (!/Infiniti/.test(header) || !/art[ií]c/i.test(header)) continue;
+    for (const row of table.querySelectorAll('tbody tr')) {
+      const forms = [...row.querySelectorAll('[lang="en"]')].map((form) => plain(form.textContent!));
+      if (!forms.length) continue;
+      // The past forms of "read" are written like the present and sound like "red".
+      const spoken = forms[0] === 'read' ? ['read', 'red', 'red'] : forms;
+      addListen(row.querySelector('[lang="en"]')!, t(`Ouvir ${forms.join(', ')}`, `Listen to ${forms.join(', ')}`), spoken.join(', '));
+    }
+  }
+
+  for (const root of document.querySelectorAll('.lesson, .quiz')) keepTogether(root);
+</script>

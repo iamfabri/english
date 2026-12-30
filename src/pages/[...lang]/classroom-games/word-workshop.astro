@@ -1,0 +1,470 @@
+---
+import GameSetup from '../../../components/GameSetup.astro';
+import GameRules from '../../../components/GameRules.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { games } from '../../../lib/games/catalog';
+import { langOf, langPaths, pageUrl, translator } from '../../../lib/i18n';
+import { LEVELS } from '../../../lib/games/builder';
+import { getVocabularyThemes } from '../../../lib/games/themes';
+import { getPublishedLessons } from '../../../lib/lessons';
+import '../../../styles/games.css';
+import GameSkills from '../../../components/GameSkills.astro';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const themes = await getVocabularyThemes(lang);
+const title = t('Oficina de Palavras', games.find((item) => item.id === 'word-workshop')!.en.title);
+const lessonText = (await getPublishedLessons()).map((lesson) => lesson.body ?? '').join('\n');
+const familiarWords = [...new Set([...lessonText.matchAll(/lang="en(?:-GB|-US)?">([^<]+)</g)].flatMap((match) => match[1].toLowerCase().match(/[a-z]{3,}/g) ?? []))];
+const description = t(
+  'Oficina de Palavras: forme o máximo de palavras em inglês com as letras da tela antes de o tempo acabar. Três níveis, sozinho ou em equipes.',
+  'Word Workshop: make as many English words as you can from the letters on screen before time runs out. Three levels, alone or in teams.',
+);
+---
+
+<Layout section="classroom-games" title={title} description={description}>
+  <div class="container block game" data-game data-skin="builder">
+    <p class="game-back"><a href={pageUrl(lang, 'classroom-games/')} lang="en">← Games</a></p>
+    <h1>{title}</h1>
+    <script type="application/json" id="familiar-words" set:html={JSON.stringify(familiarWords)}></script>
+    <GameRules
+      intro={t(
+        'Você recebe um punhado de letras e monta com elas quantas palavras em inglês conseguir.',
+        'You get a handful of letters. Make as many English words from them as you can.',
+      )}
+      goal={t('bater a meta de pontos antes de o tempo acabar.', 'reach the points target before the time runs out.')}
+      steps={t(
+        [
+          'Toque nas letras, ou digite, para formar uma palavra. Cada letra da tela vale uma vez por palavra.',
+          'Aperte “Enviar” (ou Enter). “Apagar” tira a última letra e “Misturar” troca a ordem.',
+          'Quanto maior a palavra, mais pontos. Usar todas as letras dá bônus.',
+          'Às vezes há uma palavra escondida da aula: a tradução é a pista, e ela vale 10 pontos a mais.',
+          'Em equipes, cada uma joga a sua rodada com letras novas.',
+        ],
+        [
+          'Tap the letters, or type, to make a word. Each letter on screen can be used once per word.',
+          'Press “Send” (or Enter). “Delete” removes the last letter and “Shuffle” changes the order.',
+          'The longer the word, the more points. Using every letter earns a bonus.',
+          'Sometimes a word from the lesson is hidden: its meaning is the clue, and it is worth 10 extra points.',
+          'In teams, each team plays its own round with new letters.',
+        ],
+      )}
+    />
+
+    <GameSetup themes={themes} solo>
+      <label>
+        {t('Nível', 'Level')}
+        <select name="level">
+          <option value="easy">{t('Fácil', 'Easy')} ({LEVELS.easy.letters} {t('letras', 'letters')})</option>
+          <option value="medium" selected>{t('Médio', 'Medium')} ({LEVELS.medium.letters} {t('letras', 'letters')})</option>
+          <option value="hard">{t(
+            `Difícil (${LEVELS.hard.letters} letras, palavras de ${LEVELS.hard.shortest} ou mais)`,
+            `Hard (${LEVELS.hard.letters} letters, words of ${LEVELS.hard.shortest} or more)`,
+          )}</option>
+        </select>
+      </label>
+    </GameSetup>
+
+    <section data-board hidden aria-label={t('Partida', 'Game')}>
+      <ol class="scores" data-scores aria-label={t('Placar', 'Scores')}></ol>
+      <p class="game-status" role="status" data-status></p>
+
+      <div class="stage">
+        <p class="timer" role="timer" data-timer></p>
+        <p class="hot-meaning" data-secret></p>
+        <p class="builder-word" lang="en" data-word></p>
+        <div class="tiles" lang="en" data-tiles tabindex="-1" role="group" aria-label={t('Letras', 'Letters')}></div>
+        <label class="builder-goal">
+          <span data-goal></span>
+          <progress data-progress value="0" max="1"></progress>
+        </label>
+      </div>
+
+      <div class="actions main-actions builder-moves">
+        <button type="button" data-start>▶ {t('Começar', 'Start')}</button>
+        <button type="button" data-send>✓ {t('Enviar', 'Send')}</button>
+        <button type="button" class="secondary" data-undo>⌫ {t('Apagar', 'Delete')}</button>
+        <button type="button" class="secondary" data-mix>⇄ {t('Misturar', 'Shuffle')}</button>
+        <button type="button" data-next hidden></button>
+      </div>
+      <ul class="builder-found" lang="en" data-found aria-label={t('Palavras encontradas', 'Words found')}></ul>
+      <div class="builder-review" data-review hidden></div>
+      <div class="actions game-tools">
+        <button type="button" class="secondary" data-finish>{t('Encerrar rodada', 'End round')}</button>
+        <a class="button secondary" href={pageUrl(lang, 'classroom-games/')}>← {t('Voltar aos jogos', 'Back to the games')}</a>
+        <button type="button" class="secondary" data-help>{t('Como jogar', 'How to play')}</button>
+        <button type="button" class="secondary" data-restart>{t('Nova partida', 'New game')}</button>
+        <button type="button" class="secondary" data-sound>{t('Som: ligado', 'Sound: on')}</button>
+        <button type="button" class="secondary" data-fullscreen hidden>{t('Tela cheia', 'Full screen')}</button>
+      </div>
+    </section>
+  </div>
+  <GameSkills game="word-workshop" />
+</Layout>
+
+<script>
+  import { leftOut, lessonWords, LEVELS, newRound, solutions, submit, wordPoints, type Level, type LevelId, type Round } from '../../../lib/games/builder';
+  import { secondsLeft } from '../../../lib/games/hot-seat';
+  import { createSoundtrack } from '../../../lib/games/music';
+  import { shuffle, winners } from '../../../lib/games/shared';
+  import { enableFullscreen, enableMusic, everyPair, finalResult, holdBack, keepFocus, pairsFor, renderScores, teamName, writeStatus } from '../../../lib/games/ui';
+  import { sayBritish } from '../../../lib/games/voice';
+  import { clientLang, translator } from '../../../lib/i18n';
+  import type { WordPair } from '../../../lib/games/vocabulary';
+  import { COMMON_WORDS } from '../../../lib/games/words';
+
+  /** The last seconds have faster music and a red clock. */
+  const HURRY = 15;
+  const t = translator(clientLang());
+
+  const game = document.querySelector<HTMLElement>('[data-game]')!;
+  const form = game.querySelector<HTMLFormElement>('[data-setup]')!;
+  const board = game.querySelector<HTMLElement>('[data-board]')!;
+  const part = <T extends HTMLElement = HTMLButtonElement>(name: string) => game.querySelector<T>(`[data-${name}]`)!;
+
+  const scoreList = part<HTMLElement>('scores');
+  const status = part<HTMLElement>('status');
+  const timer = part<HTMLElement>('timer');
+  const secret = part<HTMLElement>('secret');
+  const typed = part<HTMLElement>('word');
+  const tiles = part<HTMLElement>('tiles');
+  const goal = part<HTMLElement>('goal');
+  const bar = part<HTMLProgressElement>('progress');
+  const found = part<HTMLElement>('found');
+  const review = part<HTMLElement>('review');
+  const [start, send, erase, mix, next, finish] = ['start', 'send', 'undo', 'mix', 'next', 'finish'].map((name) => part(name));
+  form.querySelector<HTMLSelectElement>('[name="teams"]')!.value = '1';
+
+  const dictionary = new Set([...COMMON_WORDS, ...lessonWords(everyPair())]);
+  const lessonList: string[] = JSON.parse(document.getElementById('familiar-words')!.textContent!);
+  const familiar = new Set(lessonList.filter((word) => dictionary.has(word)));
+  const sounds = createSoundtrack();
+
+  let phase: 'ready' | 'running' | 'over' = 'ready';
+  let level: Level;
+  let pairs: WordPair[] = [];
+  let round: Round;
+  /** Indexes of the tiles in the word being written. */
+  let picked: number[] = [];
+  let scores: number[] = [];
+  let team = 0;
+  let matchOver = false;
+  let endsAt = 0;
+  /** Milliseconds left while the clock is stopped. */
+  let remaining = 0;
+  let clock: number | undefined;
+
+  const solo = () => scores.length === 1;
+  const current = () => picked.map((index) => round.letters[index]).join('');
+  const points = (count: number) => `${count} ${count === 1 ? t('ponto', 'point') : t('pontos', 'points')}`;
+
+  function renderTiles() {
+    if (tiles.childElementCount !== round.letters.length) {
+      tiles.replaceChildren(
+        ...round.letters.map((_, index) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'tile';
+          button.dataset.index = String(index);
+          return button;
+        }),
+      );
+    }
+    round.letters.forEach((letter, index) => {
+      const button = tiles.children[index] as HTMLButtonElement;
+      // The letters stay hidden until the clock starts.
+      button.textContent = phase === 'ready' ? '?' : letter;
+      button.setAttribute('aria-disabled', String(phase !== 'running' || picked.includes(index)));
+    });
+    typed.textContent = current();
+  }
+
+  function renderScore() {
+    renderScores(scoreList, scores, matchOver ? null : team);
+    bar.max = level.goal;
+    bar.value = Math.min(level.goal, round.score);
+    goal.textContent = t(`Meta: ${level.goal} pontos · você tem ${round.score}`, `Target: ${level.goal} points · you have ${round.score}`);
+  }
+
+  function renderFound() {
+    found.replaceChildren(
+      ...round.found.map((word) => {
+        const item = document.createElement('li');
+        item.textContent = `${word} +${wordPoints(word, round)}`;
+        if (word === round.secret?.en) item.className = 'secret';
+        return item;
+      }),
+    );
+  }
+
+  function renderPhase() {
+    start.hidden = phase !== 'ready';
+    for (const button of [send, erase, mix]) button.hidden = phase !== 'running';
+    next.hidden = phase !== 'over';
+    finish.hidden = phase !== 'running';
+  }
+
+  function stopClock() {
+    clearInterval(clock);
+    clock = undefined;
+  }
+
+  function showTime(seconds: number) {
+    timer.textContent = String(seconds);
+    timer.classList.toggle('urgent', seconds <= HURRY);
+  }
+
+  function tick() {
+    const left = secondsLeft(endsAt, Date.now());
+    showTime(left);
+    if (left <= HURRY) sounds.hurry();
+    if (left === 0) endRound(true);
+  }
+
+  function runClock(milliseconds: number) {
+    stopClock();
+    endsAt = Date.now() + milliseconds;
+    sounds.start();
+    clock = window.setInterval(tick, 200);
+    tick();
+  }
+
+  function prepare() {
+    stopClock();
+    sounds.stop();
+    phase = 'ready';
+    picked = [];
+    round = newRound(level, pairs, dictionary);
+    remaining = 0;
+    secret.textContent = '';
+    review.hidden = true;
+    showTime(level.seconds);
+    status.textContent = solo()
+      ? t('Aperte “Começar” para ver as letras.', 'Press “Start” to see the letters.')
+      : t(`Vez da ${teamName(team)}. Aperte “Começar”.`, `${teamName(team)}’s turn. Press “Start”.`);
+    renderTiles();
+    renderFound();
+    renderScore();
+    renderPhase();
+    start.focus({ preventScroll: true });
+  }
+
+  function begin() {
+    phase = 'running';
+    const hidden = round.secret;
+    secret.textContent = hidden
+      ? t(`Palavra escondida da aula: “${hidden.pt}” (${hidden.en.length} letras)`, `Hidden word from the lesson: “${hidden.pt}” (${hidden.en.length} letters)`)
+      : '';
+    status.textContent = t(`Palavras com ${round.shortest} letras ou mais.`, `Words of ${round.shortest} letters or more.`);
+    renderTiles();
+    renderPhase();
+    runClock(level.seconds * 1000);
+    tiles.focus({ preventScroll: true });
+  }
+
+  function choose(index: number) {
+    if (phase !== 'running' || index < 0 || picked.includes(index)) return;
+    picked = [...picked, index];
+    renderTiles();
+  }
+
+  function undo() {
+    picked = picked.slice(0, -1);
+    renderTiles();
+  }
+
+  function mixLetters() {
+    if (phase !== 'running') return;
+    round = { ...round, letters: shuffle(round.letters) };
+    picked = [];
+    renderTiles();
+  }
+
+  function enter() {
+    if (phase !== 'running' || !picked.length) return;
+    const word = current();
+    const before = round.score;
+    const result = submit(round, word, dictionary);
+    round = result.round;
+    if (result.verdict === 'short') {
+      status.textContent = t(`Use pelo menos ${round.shortest} letras.`, `Use at least ${round.shortest} letters.`);
+      return;
+    }
+    picked = [];
+    if (result.verdict === 'right') {
+      scores[team] = round.score;
+      const bonus =
+        word === round.secret?.en
+          ? t(' Achou a palavra escondida!', ' You found the hidden word!')
+          : word.length === round.letters.length
+            ? t(' Usou todas as letras!', ' You used every letter!')
+            : '';
+      writeStatus(status, t('Isso! ', 'Great! '), { en: word }, ` +${result.points}.${bonus}`);
+      if (before < level.goal && round.score >= level.goal) {
+        status.append(t(' Meta batida!', ' Target reached!'));
+        sounds.win();
+      } else {
+        sounds.point();
+      }
+      if (!sounds.muted) sayBritish(word);
+      renderFound();
+      renderScore();
+    } else if (result.verdict === 'repeated') {
+      writeStatus(status, t('Você já achou “', 'You have already found “'), { en: word }, '”.');
+    } else {
+      if (result.verdict === 'unknown') writeStatus(status, '“', { en: word }, t('” não está na lista de palavras.', '” is not in the word list.'));
+      else status.textContent = t('Use só as letras da tela.', 'Use only the letters on screen.');
+      sounds.miss();
+    }
+    renderTiles();
+  }
+
+  function renderReview() {
+    const all = solutions(round.letters, dictionary, round.shortest);
+    const count = document.createElement('p');
+    count.textContent = t(`Você achou ${round.found.length} das ${all.length} palavras possíveis.`, `You found ${round.found.length} of the ${all.length} possible words.`);
+    review.replaceChildren(count);
+    if (round.secret) {
+      const hidden = document.createElement('p');
+      const english = document.createElement('strong');
+      english.lang = 'en';
+      english.textContent = round.secret.en;
+      hidden.append(t('Palavra escondida: ', 'Hidden word: '), english, ` = ${round.secret.pt}`);
+      review.append(hidden);
+    }
+    // Only words the lessons use.
+    const missed = leftOut(round, familiar, 10);
+    if (missed.length) {
+      const list = document.createElement('p');
+      const words = document.createElement('span');
+      words.lang = 'en';
+      words.textContent = missed.join(', ');
+      list.append(t('Algumas que faltaram: ', 'Some you missed: '), words);
+      review.append(list);
+    }
+    review.hidden = false;
+  }
+
+  /** `timeUp` is false when the round is ended by the button. */
+  function endRound(timeUp: boolean) {
+    stopClock();
+    sounds.stop();
+    phase = 'over';
+    picked = [];
+    matchOver = team === scores.length - 1;
+    scores[team] = round.score;
+    const words = `${round.found.length} ${round.found.length === 1 ? t('palavra', 'word') : t('palavras', 'words')}`;
+    const result = `${points(round.score)} ${t('com', 'from')} ${words}.`;
+    const opening = timeUp ? t('Tempo!', 'Time’s up!') : t('Rodada encerrada.', 'Round over.');
+    const missing = level.goal - round.score;
+    const target =
+      missing <= 0
+        ? t('Meta batida!', 'Target reached!')
+        : t(`${missing === 1 ? 'Faltou' : 'Faltaram'} ${points(missing)} para a meta.`, `${points(missing)} short of the target.`);
+    if (solo()) status.textContent = `${opening} ${result} ${target}`;
+    else status.textContent = matchOver ? `${t('Fim de jogo!', 'Game over!')} ${finalResult(scores, winners(scores))}` : `${opening} ${teamName(team)}: ${result}`;
+    if (timeUp) sounds.timeUp();
+    next.textContent = matchOver ? t('Jogar de novo', 'Play again') : t(`Vez da ${teamName(team + 1)} →`, `${teamName(team + 1)}’s turn →`);
+    renderTiles();
+    renderScore();
+    renderPhase();
+    renderReview();
+    holdBack(next);
+  }
+
+  function newMatch() {
+    scores = scores.map(() => 0);
+    team = 0;
+    matchOver = false;
+    prepare();
+  }
+
+  tiles.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.tile');
+    if (button) choose(Number(button.dataset.index));
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (board.hidden || phase !== 'running' || game.querySelector('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey) return;
+    // A button or link reached with the keyboard keeps its own Space and Enter.
+    const elsewhere = (event.target as HTMLElement).closest('button, a, select');
+    let action: (() => void) | undefined;
+    if (event.key === 'Enter' && !elsewhere) action = enter;
+    else if (event.key === ' ' && !elsewhere) action = mixLetters;
+    else if (event.key === 'Backspace') action = undo;
+    else if (event.key === 'Delete' || event.key === 'Escape') action = () => ((picked = []), renderTiles());
+    else if (/^[a-z]$/i.test(event.key)) {
+      const letter = event.key.toLowerCase();
+      action = () => choose(round.letters.findIndex((tile, index) => tile === letter && !picked.includes(index)));
+    }
+    if (!action) return;
+    event.preventDefault();
+    action();
+  });
+
+  // Tapping a letter or a move does not take the focus, so that Enter keeps sending the word.
+  for (const area of [tiles, send, erase, mix]) area.addEventListener('mousedown', (event) => event.preventDefault());
+  start.addEventListener('click', begin);
+  send.addEventListener('click', enter);
+  erase.addEventListener('click', undo);
+  mix.addEventListener('click', mixLetters);
+  finish.addEventListener('click', () => endRound(false));
+  next.addEventListener('click', () => {
+    if (matchOver) newMatch();
+    else {
+      team += 1;
+      prepare();
+    }
+    holdBack(start, 500);
+  });
+
+  function pauseClock() {
+    if (phase !== 'running' || clock === undefined) return;
+    remaining = endsAt - Date.now();
+    stopClock();
+    sounds.stop();
+  }
+
+  function resumeClock() {
+    if (phase === 'running' && clock === undefined && !board.hidden) runClock(remaining);
+  }
+
+  // Reading the rules stops the clock, and so does a locked screen or another tab.
+  const rules = part<HTMLDialogElement>('rules');
+  part('help').addEventListener('click', pauseClock);
+  rules.addEventListener('close', resumeClock);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseClock();
+    else if (!rules.open) resumeClock();
+  });
+  keepFocus(part('sound'), part('fullscreen'), part('help'));
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const choice = new FormData(form);
+    level = LEVELS[String(choice.get('level')) as LevelId];
+    pairs = pairsFor(String(choice.get('theme')));
+    scores = Array.from({ length: Number(choice.get('teams')) }, () => 0);
+    form.hidden = true;
+    board.hidden = false;
+    game.classList.add('playing');
+    game.scrollIntoView();
+    newMatch();
+  });
+
+  part('restart').addEventListener('click', () => {
+    stopClock();
+    sounds.stop();
+    phase = 'ready';
+    board.hidden = true;
+    form.hidden = false;
+    game.classList.remove('playing');
+    form.querySelector('select')!.focus();
+  });
+
+  enableMusic(part('sound'), sounds, () => phase === 'running' && clock !== undefined, t(['Som: ligado', 'Som: desligado'], ['Sound: on', 'Sound: off']));
+  enableFullscreen(part('fullscreen'), game);
+  form.querySelector('button')!.disabled = false;
+</script>

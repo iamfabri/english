@@ -1,0 +1,62 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { brand } from '../../lib/site';
+import { langOf, langPaths, translator } from '../../lib/i18n';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const email = 'contato.iamfabri@gmail.com';
+---
+
+<Layout section="contato" title={t('Contato', 'Contact')} description={t(`Achou um erro no ${brand.name}? Veja como avisar. O material do portal de aulas de inglês é revisado e atualizado sempre.`, `Found a mistake on ${brand.name}? How to report it. The lessons are always being reviewed and updated.`)}>
+  <div class="container narrow block prose">
+  {lang === 'en' ? (
+  <>
+  <h1>Contact</h1>
+  <p>The material on this site is always being reviewed and updated.</p>
+  <h2>Found a mistake?</h2>
+  <p>Tell me, and I will correct it as soon as I can. Say which page it is on and what looks wrong.</p>
+  <p class="contact-line">
+    <a href={`mailto:${email}?subject=${encodeURIComponent('Mistake on the site')}`}>{email}</a>
+    <button type="button" class="secondary" data-copy={email} aria-live="polite" hidden>Copy</button>
+  </p>
+  </>
+  ) : (
+  <>
+  <h1>Contato</h1>
+  <p>O material deste portal está em revisão constante e é sempre atualizado.</p>
+  <h2>Achou um erro?</h2>
+  <p>Avise-me, que corrijo o mais rápido possível. Diga em qual página está e o que parece errado.</p>
+  <p class="contact-line">
+    <a href={`mailto:${email}?subject=${encodeURIComponent('Erro no site')}`}>{email}</a>
+    <button type="button" class="secondary" data-copy={email} aria-live="polite" hidden>Copiar</button>
+  </p>
+  </>
+  )}
+  </div>
+</Layout>
+
+<script>
+  import { clientLang, translator } from '../../lib/i18n';
+
+  const t = translator(clientLang());
+  // The button only exists with JavaScript and a clipboard; the address is always a link.
+  const button = document.querySelector<HTMLButtonElement>('[data-copy]');
+  if (button && navigator.clipboard) {
+    const label = button.textContent;
+    let timer = 0;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy!);
+      } catch {
+        return;
+      }
+      button.textContent = t('Copiado!', 'Copied!');
+      clearTimeout(timer);
+      timer = window.setTimeout(() => (button.textContent = label), 2000);
+    });
+  }
+</script>

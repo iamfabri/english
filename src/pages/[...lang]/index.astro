@@ -1,0 +1,140 @@
+---
+import { Image } from 'astro:assets';
+import photo from '../../assets/teacher.jpg';
+import AreaIcon from '../../components/AreaIcon.astro';
+import HeroArt from '../../components/HeroArt.astro';
+import Layout from '../../layouts/Layout.astro';
+import { areas, hasContent } from '../../lib/areas';
+import { langOf, langPaths, pageUrl, translator } from '../../lib/i18n';
+import { getPublishedLessons } from '../../lib/lessons';
+import { levelAnchor, levelIds, levels } from '../../lib/levels';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const lessons = await getPublishedLessons(undefined, lang);
+const featured = lessons.find((lesson) => lesson.data.featured) ?? lessons[0];
+---
+
+<Layout section="inicio" title={t('Aulas de Inglês sem Enrolação', 'English lessons, straight to the point')} description={t('Aulas de inglês explicadas em português, com exemplos traduzidos e exercícios corrigidos na hora.', 'English lessons explained in plain English, with clear examples and exercises marked instantly.')}>
+  <section class="hero paper">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow">{t('Inglês grátis para estudantes brasileiros', 'Free English lessons')}</p>
+        {lang === 'en' ? <h1>Understand English. Then <span class="marker">practise</span>.</h1> : <h1>Entenda o inglês. Depois, <span class="marker">pratique</span>.</h1>}
+        <p class="lead"><strong>{t('Do básico ao avançado, de graça.', 'From beginner to advanced, free.')}</strong> {t('Aulas diretas, exemplos traduzidos e exercícios corrigidos na hora. No seu ritmo e sem cadastro.', 'Clear lessons, useful examples and exercises marked instantly. At your own pace, with no sign-up.')}</p>
+        <p class="variant-note">{t('Base no inglês britânico, mostrando as diferenças para o americano.', 'Based on British English, showing where American English differs.')}</p>
+        <form class="search-bar" role="search" action={pageUrl(lang, 'busca/')} data-home-search>
+          <label for="home-q">{t('Buscar uma aula', 'Find a lesson')}</label>
+          <div>
+            <input id="home-q" type="search" autocomplete="off" autocapitalize="off" enterkeyhint="search" />
+            <button type="submit">{t('Buscar', 'Search')}</button>
+          </div>
+        </form>
+        <div class="actions">
+          {featured && (
+            <a class="button" href={pageUrl(lang, `aulas/${featured.id}/`)}>
+              {t('Começar pelo', 'Start with')} <span lang={featured.data.titleLang}>{featured.data.title}</span>
+            </a>
+          )}
+          <a class="button secondary" href={pageUrl(lang, 'gramatica/')}>{t('Ver a gramática', 'Browse grammar')}</a>
+          <a class="button secondary" href={pageUrl(lang, 'level-test/')}>{t('Testar meu nível', 'Test my level')}</a>
+        </div>
+      </div>
+      <HeroArt />
+    </div>
+  </section>
+
+  {featured && (
+    <section class="container featured" aria-labelledby="destaque">
+      <div class="featured-body">
+        <p class="eyebrow">{t('Comece por aqui', 'Start here')}</p>
+        <h2 id="destaque" lang={featured.data.titleLang}>{featured.data.title}</h2>
+        <p>{featured.data.description}</p>
+        <ul class="chips">
+          <li>{t('Nível', 'Level')} {featured.data.level}</li>
+          <li>{t('Cerca de', 'About')} {featured.data.minutes} {t('minutos', 'minutes')}</li>
+          <li>{featured.data.exercises.length} {t('exercícios', 'exercises')}</li>
+        </ul>
+        <a class="button light" href={pageUrl(lang, `aulas/${featured.id}/`)}>
+          {t('Abrir a aula', 'Open the lesson')} <span aria-hidden="true">→</span>
+        </a>
+      </div>
+      {featured.id === 'verb-to-be' && (
+        <ul class="flashcards" lang="en" aria-hidden="true">
+          <li><span>I</span><strong>am</strong></li>
+          <li><span>she</span><strong>is</strong></li>
+          <li><span>they</span><strong>are</strong></li>
+        </ul>
+      )}
+    </section>
+  )}
+
+  <section class="container block" aria-labelledby="areas">
+    <h2 id="areas">{t('Explore por área', 'Explore by area')}</h2>
+    <p class="section-lead">{t('Cada área reúne um tipo de prática.', 'Each area brings together one kind of practice.')}</p>
+    <ul class="cards">
+      {areas.map((area) => (
+        <li class:list={['card', `card-${area.id}`, { 'card-active': hasContent(area.id, lessons) }]}>
+          <AreaIcon area={area.id} />
+          <h3 lang={t(area.lang, 'en')}>{t(area.title, area.en.title)}</h3>
+          <p>{t(area.summary, area.en.summary)}</p>
+          {hasContent(area.id, lessons) && (
+            <a class="card-link" href={pageUrl(lang, `${area.id}/`)}>
+              {t('Ver', 'See')} <span lang={t(area.lang, 'en')}>{t(area.title, area.en.title).toLowerCase()}</span> <span aria-hidden="true">→</span>
+            </a>
+          )}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="container block" aria-labelledby="niveis">
+    <h2 id="niveis">{t('Ou siga pelo nível', 'Or follow your level')}</h2>
+    <p class="section-lead">{t('Seis níveis, do A1 ao C2.', 'Six levels, from A1 to C2.')}</p>
+    <ul class="cards">
+      {levelIds.filter((id) => lessons.some((lesson) => lesson.data.level === id)).map((id) => (
+        <li class="card card-active">
+          <h3>{id} · {t(levels[id].name, levels[id].nameEn)}</h3>
+          <p>{t(levels[id].summary, levels[id].summaryEn)}</p>
+          <a class="card-link" href={`${pageUrl(lang, 'niveis/')}#${levelAnchor(id)}`}>
+            {t(`Ver aulas ${id}`, `See ${id} lessons`)} <span aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p>{t('Vai dar aula? Veja as aulas', 'Teaching? See the lessons')} <a href={pageUrl(lang, 'bncc/')}>{t('por habilidade da BNCC', 'by curriculum skill')}</a> {t('ou', 'or')} <a href={pageUrl(lang, 'anos/')}>{t('por ano escolar', 'by school year')}</a>.</p>
+  </section>
+
+  <section class="band paper" aria-labelledby="como">
+    <div class="container">
+      <h2 id="como">{t('Como estudar aqui', 'How to study here')}</h2>
+      <ol class="steps">
+        <li><h3>{t('Leia', 'Read')}</h3><p>{t('A explicação vem em português, com cada exemplo em inglês traduzido.', 'The explanation is in plain English, with examples that show how it works.')}</p></li>
+        <li><h3>{t('Pratique', 'Practise')}</h3><p>{t('Responda aos exercícios no fim da aula e receba a correção na hora.', 'Do the exercises at the end of the lesson and get feedback straight away.')}</p></li>
+        <li><h3>{t('Revise', 'Review')}</h3><p>{t('Volte aos erros comuns e ao resumo, depois refaça os exercícios.', 'Go back to the common mistakes and the summary, then do the exercises again.')}</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="container block teacher" aria-labelledby="fessor">
+    <Image class="teacher-photo" src={photo} alt="Fabrício Figueiredo" width={448} height={448} fit="cover" />
+    <div>
+      <h2 id="fessor">{t('Quem ensina', 'Your teacher')}</h2>
+      <p>{t('Fabrício Figueiredo é professor de inglês. Este portal é o espaço dele para explicar a língua em português claro, para estudantes brasileiros.', 'Fabrício Figueiredo is an English teacher. This site is where he explains the language clearly, for learners everywhere.')}</p>
+      <p><a href={pageUrl(lang, 'sobre/')}>{t('Sobre o portal', 'About the site')}</a></p>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  // Goes to the search page with the words after the "#", so they are not sent to the server.
+  // The field has no name, so a form sent without this script does not carry them either.
+  const form = document.querySelector<HTMLFormElement>('[data-home-search]');
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const query = form.querySelector('input')!.value.trim();
+    location.assign(query ? `${form.action}#q=${encodeURIComponent(query)}` : form.action);
+  });
+</script>

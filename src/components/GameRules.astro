@@ -1,0 +1,51 @@
+---
+import { langOf, translator } from '../lib/i18n';
+
+interface Props {
+  /** Short description of the game. */
+  intro: string;
+  goal: string;
+  steps: string[];
+}
+
+const { intro, goal, steps } = Astro.props;
+const t = translator(langOf(Astro.params.lang));
+---
+
+{/* The first screen of a game. The options only appear after it (see games.css). */}
+<section class="game-intro" data-intro aria-label={t('Como jogar', 'How to play')}>
+  <h2>{t('Como jogar', 'How to play')}</h2>
+  <p>{intro}</p>
+  <p class="game-goal"><strong>{t('Objetivo:', 'Goal:')}</strong> {goal}</p>
+  <ol class="game-steps">
+    {steps.map((step) => <li>{step}</li>)}
+  </ol>
+  <button type="button" data-play disabled>{t('Vamos jogar', 'Let’s play')} →</button>
+</section>
+
+<dialog class="game-help" data-rules aria-label={t('Como jogar', 'How to play')}>
+  <h2>{t('Como jogar', 'How to play')}</h2>
+  <p><strong>{t('Objetivo:', 'Goal:')}</strong> {goal}</p>
+  <ol>
+    {steps.map((step) => <li>{step}</li>)}
+  </ol>
+  <form method="dialog"><button>{t('Voltar ao jogo', 'Back to the game')}</button></form>
+</dialog>
+
+<script>
+  for (const game of document.querySelectorAll<HTMLElement>('[data-game]')) {
+    const intro = game.querySelector<HTMLElement>('[data-intro]')!;
+    const play = intro.querySelector<HTMLButtonElement>('[data-play]')!;
+    play.disabled = false;
+    play.addEventListener('click', () => {
+      intro.hidden = true;
+      game.querySelector<HTMLSelectElement>('[data-setup] select')!.focus({ preventScroll: true });
+      game.scrollIntoView();
+    });
+    const help = game.querySelector<HTMLDialogElement>('[data-rules]')!;
+    game.querySelector('[data-help]')?.addEventListener('click', () => {
+      help.showModal();
+      help.scrollTop = 0;
+    });
+  }
+</script>

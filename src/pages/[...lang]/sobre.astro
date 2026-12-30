@@ -1,0 +1,220 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { brand } from '../../lib/site';
+import { langOf, langPaths, translator } from '../../lib/i18n';
+
+export const getStaticPaths = () => langPaths();
+
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const description = t(
+  `Quem é o ${brand.name}: professor de inglês desde 2017, formado em Letras, e como funciona o portal de aulas para estudantes brasileiros.`,
+  `Who ${brand.name} is: an English teacher since 2017 with a degree in Languages, and how the site works.`,
+);
+---
+
+<Layout
+  section="sobre"
+  title={t('Sobre o professor', 'About the teacher')}
+  description={description}
+  structuredData={{
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    mainEntity: {
+      '@type': 'Person',
+      name: 'Fabrício Figueiredo',
+      alternateName: brand.name,
+      jobTitle: t('Professor de inglês', 'English teacher'),
+      url: 'https://iamfabri.com/about/',
+      knowsLanguage: ['pt-BR', 'en', 'es'],
+      sameAs: ['https://youtube.com/@teacher-fabri', 'https://www.linkedin.com/in/iamfabri/'],
+    },
+  }}
+>
+  <div class="container narrow block prose">
+  {lang === 'en' ? (
+  <>
+  <h1>About</h1>
+  <p>I’m Fabrício Figueiredo, known as Teacher Fabri, from Varginha, Minas Gerais, in Brazil. I have been teaching English since 2017.</p>
+
+  <h2>In the classroom</h2>
+  <ul>
+    <li>Students from the first year of primary school to adults over 70</li>
+    <li>Schools, a language school and private lessons</li>
+    <li>In 2018, volunteering in Lima, Peru, teaching English to children and teenagers</li>
+  </ul>
+
+  <h2>Education</h2>
+  <h3>Degrees</h3>
+  <ul>
+    <li>Teaching degree in Languages: Portuguese, English and their literatures</li>
+    <li>Technology degree in Systems Analysis and Development</li>
+  </ul>
+  <h3>Postgraduate courses</h3>
+  <ul>
+    <li>Neurolearning</li>
+    <li>Teaching in Higher Education</li>
+    <li>Contemporary Education with a focus on Social and Emotional Education</li>
+  </ul>
+  <h3>Additional course and languages</h3>
+  <ul>
+    <li>Special Education from an Inclusive Education perspective (180 hours)</li>
+    <li>English, Spanish and basic Libras (Brazilian Sign Language)</li>
+  </ul>
+
+  <h2>From school to university</h2>
+  <p>I always liked history, maths and English, and each subject ended up becoming a path.</p>
+  <ul>
+    <li><strong>English</strong> took me to a degree in Languages.</li>
+    <li><strong>Maths and music</strong> took me to Systems Analysis. I have been studying music since I joined the conservatory in my third year of primary school.</li>
+    <li><strong>History</strong> was always one of my favourite subjects, and <strong>travelling</strong> brought me closer to geography.</li>
+  </ul>
+
+  <h2>How I learnt English</h2>
+  <p>Music was the way in: I wanted to understand every lyric, and then everything I read.</p>
+
+  <h3>When music meets books</h3>
+  <ul class="about-cards">
+    <li><b>Rime of the Ancient Mariner</b><span>Iron Maiden: Coleridge’s poem</span></li>
+    <li><b>Brave New World</b><span>Iron Maiden: <cite>Brave New World</cite>, by Aldous Huxley</span></li>
+    <li><b>Lord of the Flies</b><span>Iron Maiden: <cite>Lord of the Flies</cite>, by William Golding</span></li>
+    <li><b>When the Wild Wind Blows</b><span>Iron Maiden: the graphic novel by Raymond Briggs</span></li>
+    <li><b>Fear of a Blank Planet</b><span>Porcupine Tree: an album inspired by the novel <cite>Lunar Park</cite>, by Bret Easton Ellis</span></li>
+  </ul>
+
+  <h3>What I listen to most</h3>
+  <ul>
+    <li><strong>Progressive rock:</strong> Pink Floyd, Porcupine Tree, Dream Theater and Opeth, especially the album <cite>Damnation</cite>, the one with <i>Windowpane</i></li>
+    <li><strong>Indie:</strong> Arctic Monkeys, Tame Impala, The Strokes and The Kooks</li>
+  </ul>
+
+  <h2>How I teach</h2>
+  <ul>
+    <li><strong>First I listen:</strong> I want to know where you get stuck.</li>
+    <li><strong>The lesson starts there:</strong> conversation, grammar or vocabulary.</li>
+    <li><strong>Lots of examples</strong>, and mime when it helps.</li>
+    <li><strong>Every question</strong> is welcome.</li>
+    <li><strong>The goal:</strong> you understand and can use it.</li>
+  </ul>
+
+  <h2>This site</h2>
+  <p>I made this site because teaching people who want to learn is one of the things I like most.</p>
+  <ul>
+    <li>Free lessons with no sign-up: you can learn from them alone</li>
+    <li>Explanations in plain English, with clear examples</li>
+    <li>Exercises marked in your own browser</li>
+    <li>Based on British English, showing where American English differs</li>
+  </ul>
+
+  <h2>Outside the classroom</h2>
+  <ul class="about-chips">
+    <li>Gaming</li>
+    <li>Playing instruments</li>
+    <li>Cycling in the countryside</li>
+    <li>Travelling</li>
+    <li>Carrying on studying</li>
+  </ul>
+
+  <h2>Using the material</h2>
+  <p>If you are a teacher, you can use the lessons and exercises with your students, copying and printing as much as you like for that or for your own use.</p>
+  <p>You may not sell the material or republish it on another site, in a handout or in a course. All rights reserved.</p>
+  </>
+  ) : (
+  <>
+  <h1>Sobre</h1>
+  <p>Sou Fabrício Figueiredo, o <span lang="en">Teacher</span> Fabri, de Varginha, Minas Gerais. Dou aulas de inglês desde 2017.</p>
+
+  <h2>Na sala de aula</h2>
+  <ul>
+    <li>Alunos do 1º ano do ensino fundamental a adultos com mais de 70 anos</li>
+    <li>Escolas, curso de idiomas e aulas particulares</li>
+    <li>Em 2018, voluntariado em Lima, no Peru, ensinando inglês a crianças e adolescentes</li>
+  </ul>
+
+  <h2>Formação</h2>
+  <h3>Graduações</h3>
+  <ul>
+    <li>Licenciatura em Letras: Português, Inglês e Respectivas Literaturas</li>
+    <li>Tecnólogo em Análise e Desenvolvimento de Sistemas</li>
+  </ul>
+  <h3>Pós-graduações</h3>
+  <ul>
+    <li>Neuroaprendizagem</li>
+    <li>Docência no Ensino Superior</li>
+    <li>Educação Contemporânea com Ênfase em Educação Socioemocional</li>
+  </ul>
+  <h3>Curso complementar e idiomas</h3>
+  <ul>
+    <li>Educação Especial na Perspectiva da Educação Inclusiva (180 h)</li>
+    <li>Inglês, espanhol e Libras básica</li>
+  </ul>
+
+  <h2>Da escola à faculdade</h2>
+  <p>Sempre gostei de história, matemática e inglês, e cada matéria acabou virando um caminho.</p>
+  <ul>
+    <li><strong>Inglês</strong> me levou a Letras.</li>
+    <li><strong>Matemática e música</strong> me levaram à ADS. Estudo música desde o conservatório, onde entrei na 3ª série.</li>
+    <li><strong>História</strong> sempre foi das matérias de que eu mais gostei, e <strong>viajar</strong> me aproximou da geografia.</li>
+  </ul>
+
+  <h2>Como aprendi inglês</h2>
+  <p>A música foi a porta de entrada: eu queria entender cada letra, e depois tudo o que lia.</p>
+
+  <h3>Quando a música encontra os livros</h3>
+  <ul class="about-cards">
+    <li><b lang="en">Rime of the Ancient Mariner</b><span><span lang="en">Iron Maiden</span>: o poema de Coleridge</span></li>
+    <li><b lang="en">Brave New World</b><span><span lang="en">Iron Maiden</span>: <cite>Admirável Mundo Novo</cite>, de Aldous Huxley</span></li>
+    <li><b lang="en">Lord of the Flies</b><span><span lang="en">Iron Maiden</span>: <cite>O Senhor das Moscas</cite>, de William Golding</span></li>
+    <li><b lang="en">When the Wild Wind Blows</b><span><span lang="en">Iron Maiden</span>: os quadrinhos de Raymond Briggs</span></li>
+    <li><b lang="en">Fear of a Blank Planet</b><span><span lang="en">Porcupine Tree</span>: álbum inspirado no romance <cite lang="en">Lunar Park</cite>, de Bret Easton Ellis</span></li>
+  </ul>
+
+  <h3>O que mais ouço</h3>
+  <ul>
+    <li><strong>Rock progressivo:</strong> <span lang="en">Pink Floyd, Porcupine Tree, Dream Theater</span> e <span lang="en">Opeth</span>, em especial o álbum <cite lang="en">Damnation</cite>, o de <i lang="en">Windowpane</i></li>
+    <li><strong>Indie:</strong> <span lang="en">Arctic Monkeys, Tame Impala, The Strokes</span> e <span lang="en">The Kooks</span></li>
+  </ul>
+
+  <h2>Como eu ensino</h2>
+  <ul>
+    <li><strong>Primeiro eu escuto:</strong> quero saber onde você trava.</li>
+    <li><strong>A aula parte daí:</strong> conversação, gramática ou vocabulário.</li>
+    <li><strong>Muitos exemplos</strong>, e mímica quando ajuda.</li>
+    <li><strong>Toda dúvida</strong> é bem-vinda.</li>
+    <li><strong>O objetivo:</strong> você entender e conseguir usar.</li>
+  </ul>
+
+  <h2>Este portal</h2>
+  <p>Criei o portal porque ensinar quem quer aprender é uma das coisas de que mais gosto.</p>
+  <ul>
+    <li>Aulas grátis e sem cadastro: dá para aprender só com elas</li>
+    <li>Explicações em português e exemplos traduzidos</li>
+    <li>Exercícios corrigidos no próprio navegador</li>
+    <li>Base no inglês britânico, mostrando as diferenças para o americano</li>
+  </ul>
+
+  <h2>Fora da sala de aula</h2>
+  <ul class="about-chips">
+    <li>Jogar</li>
+    <li>Tocar instrumentos</li>
+    <li>Pedalar no meio do mato</li>
+    <li>Viajar</li>
+    <li>Continuar estudando</li>
+  </ul>
+
+  <h2>Como usar o material</h2>
+  <p>Se você é professor(a), pode usar as aulas e os exercícios com os seus alunos, copiando e imprimindo o quanto quiser para isso ou para uso próprio.</p>
+  <p>Não é permitido vender o material nem republicá-lo em outro site, apostila ou curso. Todos os direitos são reservados.</p>
+  </>
+  )}
+  </div>
+</Layout>
+
+<style>
+  .about-cards, .about-chips { list-style: none; padding: 0; }
+  .about-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; }
+  .about-cards li { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: 0.25rem; align-content: start; margin: 0; padding: 0.9rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 0.9rem; }
+  .about-cards b { font-family: var(--display); color: var(--green-dark); line-height: 1.3; }
+  .about-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .about-chips li { margin: 0; padding: 0.35rem 0.95rem; background: var(--tint); border-radius: 2rem; font-weight: 600; }
+</style>

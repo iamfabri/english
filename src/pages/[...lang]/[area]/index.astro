@@ -1,0 +1,108 @@
+---
+import AreaIcon from '../../../components/AreaIcon.astro';
+import PageArt from '../../../components/PageArt.astro';
+import TopicItem from '../../../components/TopicItem.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { areas, grammarGroups, grammarPath, hasContent, vocabularyPath } from '../../../lib/areas';
+import { games } from '../../../lib/games/catalog';
+import { langOf, langPaths, pageUrl, translator } from '../../../lib/i18n';
+import { getPublishedLessons } from '../../../lib/lessons';
+
+/** Grammar always has a page; other areas get one when they have a lesson or a game. */
+export async function getStaticPaths() {
+  const byLang = langPaths().map(async ({ params }) => {
+    const lessons = await getPublishedLessons(undefined, langOf(params.lang));
+    return areas
+      .filter((area) => hasContent(area.id, lessons))
+      .map((area) => ({ params: { lang: params.lang, area: area.id }, props: { area } }));
+  });
+  return (await Promise.all(byLang)).flat();
+}
+
+const { area } = Astro.props;
+const lang = langOf(Astro.params.lang);
+const t = translator(lang);
+const text = t(area, area.en);
+const areaLang = t(area.lang, 'en');
+const lessons = await getPublishedLessons(area.id, lang);
+const byId = new Map(lessons.map((lesson) => [lesson.id, lesson]));
+
+// Grammar follows its own order; lessons outside the list come after it.
+const path: { id: string; title: string; summary: string; lang?: 'pt-BR' | 'en' }[] =
+  area.id === 'gramatica' ? grammarPath : area.id === 'vocabulario' ? vocabularyPath : [];
+const items = [
+  // In English the topics take their text from the lessons, which only exist once published.
+  ...path.flatMap((topic) => {
+    const lesson = byId.get(topic.id);
+    if (lang === 'pt') return [{ ...topic, lesson }];
+    return lesson ? [{ id: topic.id, title: lesson.data.title, summary: lesson.data.description, lang: lesson.data.titleLang, lesson }] : [];
+  }),
+  ...lessons
+    .filter((lesson) => !path.some((topic) => topic.id === lesson.id))
+    .map((lesson) => ({ id: lesson.id, title: lesson.data.title, summary: lesson.data.description, lang: lesson.data.titleLang, lesson })),
+];
+
+const groupOf = (id: string) => grammarPath.find((topic) => topic.id === id)?.group ?? 'estruturas';
+// Grammar is grouped by subject and reading by level; other areas are one list.
+const sections = area.id === 'gramatica'
+  ? grammarGroups.map((group) => ({ id: group.id, name: t(group.name, group.nameEn), items: items.filter((item) => groupOf(item.id) === group.id) }))
+  : area.id === 'reading'
+    ? ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((level) => ({ id: level.toLowerCase(), name: t(`Nível ${level}`, `Level ${level}`), items: items.filter((item) => item.lesson?.data.level === level) }))
+    : [];
+const groups = sections.filter((group) => group.items.length > 0);
+---
+
+<Layout section={area.id} title={text.seoTitle} description={text.summary}>
+  <header class="page-header paper">
+    <div class="container narrow page-head">
+      <div>
+        <AreaIcon area={area.id} />
+        <h1 lang={areaLang}>{text.title}</h1>
+        <p class="lead">{text.summary}</p>
+      </div>
+      <PageArt area={area.id} />
+    </div>
+  </header>
+
+  <div class="container narrow block">
+    {area.id === 'classroom-games' && (
+      <ul class="cards game-cards">
+        {games.map((game) => (
+          <li class="card card-active">
+            <h2 lang={t(game.lang, 'en')}>{t(game.title, game.en.title)}</h2>
+            <p>{t(game.summary, game.en.summary)}</p>
+            {game.path ? (
+              <a class="card-link" href={pageUrl(lang, game.path)}>{t('Jogar', 'Play')} <span aria-hidden="true">→</span></a>
+            ) : (
+              <a class="card-link" href={game.href} target="_blank" rel="noopener">{t('Jogar em nova aba', 'Play in a new tab')} <span aria-hidden="true">↗</span></a>
+            )}
+          </li>
+        ))}
+      </ul>
+    )}
+    {area.id === 'gramatica' && (
+      <p class="notice">{t('Não sabe por onde começar?', 'Not sure where to start?')} <a href={pageUrl(lang, 'level-test/')}>{t('Faça o teste de nível', 'Take the level test')}</a> {t('de gramática, do A1 ao C1 ou acima.', 'for grammar, from A1 to C1 or above.')}</p>
+    )}
+    {groups.length > 0 ? (
+      <>
+        <nav class="level-nav" aria-label={area.id === 'reading' ? t('Ir para um nível', 'Go to a level') : t('Ir para um assunto', 'Go to a topic')}>
+          {groups.map((group) => <a href={`#${group.id}`}>{group.name}</a>)}
+        </nav>
+        <div class="path-groups">
+          {groups.map((group) => (
+            <section id={group.id} aria-labelledby={`titulo-${group.id}`}>
+              <h2 id={`titulo-${group.id}`}>{group.name}</h2>
+              <ol class="path">
+                {group.items.map((item) => <TopicItem item={item} heading="h3" />)}
+              </ol>
+            </section>
+          ))}
+        </div>
+      </>
+    ) : (
+      <ol class="path">
+        {items.map((item) => <TopicItem item={item} heading="h2" />)}
+      </ol>
+    )}
+  </div>
+</Layout>
